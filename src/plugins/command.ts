@@ -126,7 +126,7 @@ export function apply(ctx: Context, config: Config) {
     })
 
   settings
-    .subcommand('clear', '清理当前群分析缓存', { authority: 3 })
+    .subcommand('.clear', '清理当前群分析缓存', { authority: 3 })
     .alias('.清理')
     .action(async ({ session }) => {
       if (session.isDirect) return '请在群聊中使用此命令。'

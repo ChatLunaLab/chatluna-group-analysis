@@ -1,5 +1,5 @@
 import { Context, Service } from 'cordis'
-import type Puppeteer from 'koishi-plugin-puppeteer'
+import type { Puppeteer } from 'chatluna-plugin-puppeteer'
 import type {} from '@cordisjs/plugin-loader'
 import { promises as fs } from 'fs'
 import path from 'path'
@@ -28,7 +28,9 @@ export class RendererService extends Service {
   async renderGroupAnalysisToPdf(data: GroupAnalysisResult): Promise<Buffer> {
     const skin = this.config.skin || 'md3'
     const values = await this.createGroupValues(data, this.getTheme(this.config.theme), skin)
-    return this.renderPage(skin, 'template_group.html', values, (page) => page.pdf({ format: 'A4' }))
+    return this.renderPage(skin, 'template_group.html', values, async (page) =>
+      Buffer.from(await page.pdf({ format: 'A4' }))
+    )
   }
 
   async renderGroupAnalysis(data: GroupAnalysisResult, config: Config): Promise<Buffer | string> {
@@ -39,7 +41,7 @@ export class RendererService extends Service {
         const selector = skinRegistry.getSafe(skin).containerSelector
         const element = await page.$(selector)
         if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${selector} 元素。`)
-        return element.screenshot({})
+        return Buffer.from(await element.screenshot({}))
       })
     } catch (error) {
       this.ctx.logger.error('渲染报告图片时发生错误:', error)
@@ -70,7 +72,7 @@ export class RendererService extends Service {
       return await this.renderPage(skin, 'template_user.html', values, async (page) => {
         const element = await page.$(renderer.containerSelector)
         if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${renderer.containerSelector} 元素。`)
-        return element.screenshot()
+        return Buffer.from(await element.screenshot())
       })
     } catch (error) {
       this.ctx.logger.error('渲染用户画像图片时发生错误:', error)

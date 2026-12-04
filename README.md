@@ -32,7 +32,7 @@ _ChatLuna 群聊分析插件_
 
 在 ChatLuna 插件市场搜索 `chatluna-plugin-group-analysis`，安装后启用即可。
 
-**插件依赖 Puppeteer 和 ChatLuna，请确保已安装并配置了 Puppeteer 与 ChatLuna 相关插件。**
+**插件依赖 `chatluna-plugin-puppeteer` 提供的 `puppeteer` 服务和 ChatLuna，请确保已安装并配置了这两个插件。**
 
 ## 使用
 

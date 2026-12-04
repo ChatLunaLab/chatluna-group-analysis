@@ -61,10 +61,10 @@
     "@satorijs/protocol": "^1.7.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.13.3",
+    "chatluna-plugin-puppeteer": "^0.1.0",
     "cordis": "^4.0.0-rc.12",
     "koishi": "npm:@koishijs/core@^4.18.11",
     "koishi-plugin-adapter-onebot": "^6.9.5",
-    "koishi-plugin-puppeteer": "^3.9.0",
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "typescript": "^7.0.2",
@@ -73,8 +73,8 @@
   },
   "peerDependencies": {
     "chatluna": "^2.0.0-alpha.0",
-    "cordis": "^4.0.0-rc.12",
-    "koishi-plugin-puppeteer": "^3.9.0"
+    "chatluna-plugin-puppeteer": "^0.1.0",
+    "cordis": "^4.0.0-rc.12"
   },
   "engines": {
     "node": ">=24.0.0"
