@@ -1,17 +1,19 @@
 <div align="center">
 
-# koishi-plugin-chatluna-group-analysis
+# chatluna-plugin-group-analysis
 
-_Koishi 群聊分析插件_
+_ChatLuna 群聊分析插件_
 
-## [![npm](https://img.shields.io/npm/v/koishi-plugin-chatluna-group-analysis)](https://www.npmjs.com/package/koishi-plugin-chatluna-group-analysis) [![npm](https://img.shields.io/npm/dm/koishi-plugin-chatluna-group-analysis)](https://www.npmjs.com/package/koishi-plugin-chatluna-group-analysis) ![node version](https://img.shields.io/badge/node-%3E=18-green) ![github top language](https://img.shields.io/github/languages/top/ChatLunaLab/chatluna-group-analysis?logo=github)
+## [![npm](https://img.shields.io/npm/v/chatluna-plugin-group-analysis)](https://www.npmjs.com/package/chatluna-plugin-group-analysis) [![npm](https://img.shields.io/npm/dm/chatluna-plugin-group-analysis)](https://www.npmjs.com/package/chatluna-plugin-group-analysis) ![node version](https://img.shields.io/badge/node-%3E=18-green) ![github top language](https://img.shields.io/github/languages/top/ChatLunaLab/chatluna-group-analysis?logo=github)
 
 </div>
+
+> 在寻找 Koishi V4版本？切换到 koishi-v4 分支即可查看
 
 > 此项目 fork 自 [lumia1998/koishi-plugin-group-analysis](https://github.com/lumia1998/koishi-plugin-group-analysis)，感谢原作者的贡献。
 > 自 1.2.0 起，群分析插件支持设置皮肤，并默认内置两种皮肤风格。
 
-一个为 Koishi 设计的群聊分析插件，灵感来源于 `astrbot-qq-group-daily-analysis`，支持多维度统计和智能话题总结。
+一个为 ChatLuna 设计的群聊分析插件，灵感来源于 `astrbot-qq-group-daily-analysis`，支持多维度统计和智能话题总结。
 
 ## 截图
 
@@ -28,9 +30,9 @@ _Koishi 群聊分析插件_
 
 ## 部署
 
-在 Koishi 插件市场搜索 `chatluna-group-analysis`，安装后启用即可。
+在 ChatLuna 插件市场搜索 `chatluna-plugin-group-analysis`，安装后启用即可。
 
-**插件依赖 Puppeteer 和 ChatLuna，请确保已安装并配置了 koishi-plugin-puppeteer 和 koishi-plugin-chatluna 插件。**
+**插件依赖 Puppeteer 和 ChatLuna，请确保已安装并配置了 Puppeteer 与 ChatLuna 相关插件。**
 
 ## 使用
 

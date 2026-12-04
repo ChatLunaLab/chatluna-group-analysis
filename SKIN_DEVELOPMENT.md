@@ -66,55 +66,57 @@ import { SkinRenderer, getAvatarUrl } from './types'
 import { GroupAnalysisResult, UserStats } from '../types'
 
 export class MySkinRenderer implements SkinRenderer {
-    readonly id = 'my-skin'
-    readonly name = '我的皮肤'
-    readonly containerSelector = '.my-container'
+  readonly id = 'my-skin'
+  readonly name = '我的皮肤'
+  readonly containerSelector = '.my-container'
 
-    formatUserStats(userStats: UserStats[]): string {
-        if (!userStats || userStats.length === 0) {
-            return '<div class="empty-state">暂无用户统计信息</div>'
-        }
+  formatUserStats(userStats: UserStats[]): string {
+    if (!userStats || userStats.length === 0) {
+      return '<div class="empty-state">暂无用户统计信息</div>'
+    }
 
-        return userStats
-            .map(user => `
+    return userStats
+      .map(
+        (user) => `
                 <div class="user-card">
                     <img src="${getAvatarUrl(user.userId)}" alt="${user.nickname}">
                     <h3>${user.nickname}</h3>
                     <p>发言数: ${user.messageCount}</p>
                     <p>字数: ${user.charCount}</p>
                 </div>
-            `)
-            .join('')
-    }
+            `
+      )
+      .join('')
+  }
 
-    formatGoldenQuotes(quotes: GroupAnalysisResult['goldenQuotes']): string {
-        // 实现金句渲染逻辑
-        // ...
-    }
+  formatGoldenQuotes(quotes: GroupAnalysisResult['goldenQuotes']): string {
+    // 实现金句渲染逻辑
+    // ...
+  }
 
-    formatUserTitles(userTitles: GroupAnalysisResult['userTitles']): string {
-        // 实现称号渲染逻辑
-        // ...
-    }
+  formatUserTitles(userTitles: GroupAnalysisResult['userTitles']): string {
+    // 实现称号渲染逻辑
+    // ...
+  }
 
-    formatTopics(topics: GroupAnalysisResult['topics']): string {
-        // 实现话题渲染逻辑
-        // ...
-    }
+  formatTopics(topics: GroupAnalysisResult['topics']): string {
+    // 实现话题渲染逻辑
+    // ...
+  }
 
-    generateActiveHoursChart(activeHours: Record<number, number>): string {
-        // 实现活跃时段图表渲染逻辑
-        // ...
-    }
+  generateActiveHoursChart(activeHours: Record<number, number>): string {
+    // 实现活跃时段图表渲染逻辑
+    // ...
+  }
 
-    // 可选方法
-    formatTags?(tags: string[] | undefined): string {
-        // 用于用户画像的标签渲染
-    }
+  // 可选方法
+  formatTags?(tags: string[] | undefined): string {
+    // 用于用户画像的标签渲染
+  }
 
-    formatEvidence?(evidence: string[] | '无' | undefined): string {
-        // 用于用户画像的证据渲染
-    }
+  formatEvidence?(evidence: string[] | '无' | undefined): string {
+    // 用于用户画像的证据渲染
+  }
 }
 ```
 
@@ -126,13 +128,13 @@ export class MySkinRenderer implements SkinRenderer {
 import { MySkinRenderer } from './my-skin'
 
 class SkinRegistry {
-    constructor() {
-        // 注册内置皮肤
-        this.register(new Md3SkinRenderer())
-        this.register(new AnimeSkinRenderer())
-        this.register(new MySkinRenderer())  // 添加您的皮肤
-    }
-    // ...
+  constructor() {
+    // 注册内置皮肤
+    this.register(new Md3SkinRenderer())
+    this.register(new AnimeSkinRenderer())
+    this.register(new MySkinRenderer()) // 添加您的皮肤
+  }
+  // ...
 }
 ```
 
@@ -180,15 +182,15 @@ skin: Schema.union([
 
 ```typescript
 interface SkinRenderer {
-    // 皮肤唯一标识符（用于配置和资源路径）
-    readonly id: string
+  // 皮肤唯一标识符（用于配置和资源路径）
+  readonly id: string
 
-    // 皮肤显示名称
-    readonly name: string
+  // 皮肤显示名称
+  readonly name: string
 
-    // Puppeteer 截图时使用的 CSS 选择器
-    // 用于定位要截图的主容器元素
-    readonly containerSelector: string
+  // Puppeteer 截图时使用的 CSS 选择器
+  // 用于定位要截图的主容器元素
+  readonly containerSelector: string
 }
 ```
 
@@ -199,11 +201,13 @@ interface SkinRenderer {
 渲染用户统计列表（龙王榜）。
 
 **参数：**
+
 - `userStats`: 用户统计数据数组
 
 **返回：** HTML 字符串
 
 **示例数据：**
+
 ```typescript
 {
     userId: "12345",
@@ -221,6 +225,7 @@ interface SkinRenderer {
 渲染金句/逆天发言列表。
 
 **参数：**
+
 ```typescript
 {
     content: "发言内容",
@@ -234,6 +239,7 @@ interface SkinRenderer {
 渲染用户称号列表。
 
 **参数：**
+
 ```typescript
 {
     id: "12345",          // 用户 ID
@@ -249,6 +255,7 @@ interface SkinRenderer {
 渲染讨论话题列表。
 
 **参数：**
+
 ```typescript
 {
     topic: "话题标题",
@@ -262,9 +269,11 @@ interface SkinRenderer {
 生成 24 小时活跃度图表。
 
 **参数：**
+
 - `activeHours`: 键为小时数 (0-23)，值为消息数量的对象
 
 **示例：**
+
 ```typescript
 {
     0: 5,    // 凌晨 0 点有 5 条消息
@@ -297,51 +306,52 @@ HTML 模板使用简单的变量替换语法：`${variableName}`
 ```html
 <!DOCTYPE html>
 <html>
-<head>
-    <link rel="stylesheet" href="./css/template_group.css">
-</head>
-<body class="${theme}-theme">
+  <head>
+    <link rel="stylesheet" href="./css/template_group.css" />
+  </head>
+  <body class="${theme}-theme">
     <div class="my-container">
-        <h1>${groupName}</h1>
-        <p>${analysisDate}</p>
+      <h1>${groupName}</h1>
+      <p>${analysisDate}</p>
 
-        <div class="stats">
-            <span>总消息: ${totalMessages}</span>
-            <span>参与人数: ${totalParticipants}</span>
-            <span>总字数: ${totalChars}</span>
-            <span>活跃时段: ${mostActivePeriod}</span>
-        </div>
+      <div class="stats">
+        <span>总消息: ${totalMessages}</span>
+        <span>参与人数: ${totalParticipants}</span>
+        <span>总字数: ${totalChars}</span>
+        <span>活跃时段: ${mostActivePeriod}</span>
+      </div>
 
-        <section>
-            <h2>龙王榜</h2>
-            ${userStats}
-        </section>
+      <section>
+        <h2>龙王榜</h2>
+        ${userStats}
+      </section>
 
-        <section>
-            <h2>群友称号</h2>
-            ${userTitles}
-        </section>
+      <section>
+        <h2>群友称号</h2>
+        ${userTitles}
+      </section>
 
-        <section>
-            <h2>热门话题</h2>
-            ${topics}
-        </section>
+      <section>
+        <h2>热门话题</h2>
+        ${topics}
+      </section>
 
-        <section>
-            <h2>群圣经</h2>
-            ${goldenQuotes}
-        </section>
+      <section>
+        <h2>群圣经</h2>
+        ${goldenQuotes}
+      </section>
 
-        <section>
-            <h2>活跃分布</h2>
-            ${activeHoursChart}
-        </section>
+      <section>
+        <h2>活跃分布</h2>
+        ${activeHoursChart}
+      </section>
     </div>
-</body>
+  </body>
 </html>
 ```
 
 **变量说明：**
+
 - `${theme}`: `'light'` 或 `'dark'`（用于切换主题样式）
 - `${groupName}`: 群组名称
 - `${analysisDate}`: 分析日期
@@ -361,41 +371,41 @@ HTML 模板使用简单的变量替换语法：`${variableName}`
 ```html
 <!DOCTYPE html>
 <html>
-<head>
-    <link rel="stylesheet" href="./css/template_user.css">
-</head>
-<body class="${theme}-theme">
+  <head>
+    <link rel="stylesheet" href="./css/template_user.css" />
+  </head>
+  <body class="${theme}-theme">
     <div class="my-container">
-        <img src="${avatar}" alt="${username}">
-        <h1>${username}</h1>
-        <p>分析日期: ${analysisDate}</p>
+      <img src="${avatar}" alt="${username}" />
+      <h1>${username}</h1>
+      <p>分析日期: ${analysisDate}</p>
 
-        <section>
-            <h2>个性摘要</h2>
-            <p>${summary}</p>
-        </section>
+      <section>
+        <h2>个性摘要</h2>
+        <p>${summary}</p>
+      </section>
 
-        <section>
-            <h2>关键特征</h2>
-            ${keyTraits}
-        </section>
+      <section>
+        <h2>关键特征</h2>
+        ${keyTraits}
+      </section>
 
-        <section>
-            <h2>兴趣爱好</h2>
-            ${interests}
-        </section>
+      <section>
+        <h2>兴趣爱好</h2>
+        ${interests}
+      </section>
 
-        <section>
-            <h2>沟通风格</h2>
-            <p>${communicationStyle}</p>
-        </section>
+      <section>
+        <h2>沟通风格</h2>
+        <p>${communicationStyle}</p>
+      </section>
 
-        <section>
-            <h2>事实依据</h2>
-            ${evidence}
-        </section>
+      <section>
+        <h2>事实依据</h2>
+        ${evidence}
+      </section>
     </div>
-</body>
+  </body>
 </html>
 ```
 
@@ -405,22 +415,23 @@ HTML 模板使用简单的变量替换语法：`${variableName}`
 
 ```css
 /* 亮色主题 */
-body, body.light-theme {
-    --bg-color: #ffffff;
-    --text-color: #000000;
-    /* ... */
+body,
+body.light-theme {
+  --bg-color: #ffffff;
+  --text-color: #000000;
+  /* ... */
 }
 
 /* 暗色主题 */
 body.dark-theme {
-    --bg-color: #1a1a1a;
-    --text-color: #ffffff;
-    /* ... */
+  --bg-color: #1a1a1a;
+  --text-color: #ffffff;
+  /* ... */
 }
 
 .my-container {
-    /* 您的容器样式 */
-    /* 这个类名应该与 containerSelector 匹配 */
+  /* 您的容器样式 */
+  /* 这个类名应该与 containerSelector 匹配 */
 }
 ```
 
@@ -443,7 +454,7 @@ body.dark-theme {
 ```typescript
 import { getAvatarUrl } from './types'
 
-const avatarUrl = getAvatarUrl(userId)  // 返回 QQ 头像 URL
+const avatarUrl = getAvatarUrl(userId) // 返回 QQ 头像 URL
 ```
 
 ### 处理空数据
@@ -505,7 +516,7 @@ plugins:
 - [ ] 支持亮色和暗色两种主题
 - [ ] 处理了所有空数据情况
 - [ ] 测试了群聊分析和用户画像两种报告
-- [ ] 代码符合项目的 ESLint 规范
+- [ ] 代码符合项目的 oxlint 规范
 - [ ] 在 README.md 中添加了皮肤预览截图（可选）
 
 ### 提交步骤

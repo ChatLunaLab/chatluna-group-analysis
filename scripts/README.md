@@ -80,9 +80,9 @@ resources/css/
 
 ```typescript
 const FONT_URLS = [
-    'https://font.onmicrosoft.cn/@fontsource/maple-mono@5.2.5/index.css',
-    'https://font.onmicrosoft.cn/@fontsource/noto-color-emoji@5.0.25/index.css',
-    'https://font.onmicrosoft.cn/lxgw-wenkai-screen-webfont@1.6.0/style.css'
+  'https://font.onmicrosoft.cn/@fontsource/maple-mono@5.2.5/index.css',
+  'https://font.onmicrosoft.cn/@fontsource/noto-color-emoji@5.0.25/index.css',
+  'https://font.onmicrosoft.cn/lxgw-wenkai-screen-webfont@1.6.0/style.css'
 ]
 
 const MAX_CONCURRENT = 5 // 最大并发下载数

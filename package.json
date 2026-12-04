@@ -1,119 +1,99 @@
 {
-    "name": "koishi-plugin-chatluna-group-analysis",
-    "description": "一个分析QQ群聊历史并生成精美报告的Koishi插件",
-    "version": "1.4.1",
-    "type": "module",
-    "main": "lib/index.cjs",
-    "module": "lib/index.mjs",
-    "typings": "lib/index.d.ts",
-    "exports": {
-        ".": {
-            "types": "./lib/index.d.ts",
-            "import": "./lib/index.mjs",
-            "require": "./lib/index.cjs"
-        },
-        "./package.json": "./package.json"
+  "name": "chatluna-plugin-group-analysis",
+  "description": "分析群聊历史并生成报告的 ChatLuna v2 插件",
+  "version": "1.4.1",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
     },
-    "files": [
-        "lib",
-        "dist",
-        "resources"
-    ],
-    "license": "AGPL-3.0",
-    "keywords": [
-        "chatbot",
-        "koishi",
-        "plugin",
-        "service",
-        "chatgpt",
-        "chatluna",
-        "preset",
-        "actions"
-    ],
-    "contributors": [
-        "lumia1998 <694807782@qq.com>",
-        "dingyi222666 <dingyi222666@foxmail.com>"
-    ],
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/ChatLunaLab/chatluna-group-analysis.git",
-        "directory": "."
-    },
-    "bugs": {
-        "url": "https://github.com/ChatLunaLab/chatluna-group-analysis/issues"
-    },
-    "homepage": "https://github.com/ChatLunaLab/chatluna-group-analysis#readme",
-    "dependencies": {
-        "@langchain/core": "^0.3.80",
-        "chrono-node": "^2.9.0",
-        "js-yaml": "^4.1.0",
-        "zod": "3.25.76",
-        "cron-parser": "^5.5.0"
-    },
-    "resolutions": {
-        "@langchain/core": "^0.3.80",
-        "js-tiktoken": "npm:@dingyi222666/js-tiktoken@^1.0.21"
-    },
-    "overrides": {
-        "@langchain/core": "^0.3.80",
-        "js-tiktoken": "npm:@dingyi222666/js-tiktoken@^1.0.21"
-    },
-    "pnpm": {
-        "overrides": {
-            "@langchain/core": "^0.3.80",
-            "js-tiktoken": "npm:@dingyi222666/js-tiktoken@^1.0.21"
-        }
-    },
-    "devDependencies": {
-        "@koishijs/client": "^5.30.11",
-        "@typescript-eslint/eslint-plugin": "^7.18.1-alpha.3",
-        "@typescript-eslint/parser": "^8.45.1-alpha.0",
-        "atsc": "^1.2.2",
-        "esbuild": "^0.25.10",
-        "esbuild-register": "^3.6.0",
-        "eslint": "^8.57.1",
-        "eslint-config-prettier": "^9.1.2",
-        "eslint-config-standard": "^17.1.0",
-        "eslint-plugin-import": "^2.32.0",
-        "eslint-plugin-n": "^16.6.2",
-        "eslint-plugin-prettier": "^5.5.4",
-        "eslint-plugin-promise": "^7.2.1",
-        "koishi": "^4.18.9",
-        "koishi-plugin-adapter-onebot": "^6.8.0",
-        "koishi-plugin-chatluna": "^1.4.0-alpha.14",
-        "koishi-plugin-puppeteer": "^3.9.0",
-        "tsx": "^4.19.2",
-        "typescript": "^5.9.3",
-        "yakumo": "^1.0.0",
-        "yakumo-esbuild": "^1.0.0",
-        "yakumo-mocha": "^1.0.0",
-        "yakumo-tsc": "^1.0.0"
-    },
-    "peerDependencies": {
-        "koishi": "^4.18.9",
-        "koishi-plugin-chatluna": "^1.4.0-alpha.14"
-    },
-    "engines": {
-        "node": ">=18.0.0"
-    },
-    "scripts": {
-        "build": "npx yakumo build",
-        "bump": "npx yakumo version",
-        "dep": "npx yakumo upgrade",
-        "pub": "npx yakumo publish",
-        "lint": "npx eslint src --ext=ts",
-        "lint-fix": "npx eslint src --ext=ts --fix",
-        "download-fonts": "npx tsx scripts/download-fonts.ts"
-    },
-    "koishi": {
-        "category": "ai",
-        "description": {
-            "zh": "ChatLuna AI 群分析插件。支持 AI 自然语言分析群话题，分析群友的用户画像。并为 ChatLuna 提供消息拉取等模型工具。"
-        },
-        "service": {
-            "required": [
-                "chatluna"
-            ]
-        }
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "resources"
+  ],
+  "license": "AGPL-3.0",
+  "keywords": [
+    "chatluna-plugin",
+    "chatbot",
+    "chatluna",
+    "group-analysis"
+  ],
+  "contributors": [
+    "lumia1998 <694807782@qq.com>",
+    "dingyi222666 <dingyi222666@foxmail.com>"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ChatLunaLab/chatluna-group-analysis.git",
+    "directory": "."
+  },
+  "bugs": {
+    "url": "https://github.com/ChatLunaLab/chatluna-group-analysis/issues"
+  },
+  "homepage": "https://github.com/ChatLunaLab/chatluna-group-analysis#readme",
+  "dependencies": {
+    "@chatluna/ai": "^2.0.0-alpha.0",
+    "@chatluna/schema": "^2.0.0-alpha.0",
+    "@satorijs/element": "^3.2.0",
+    "chrono-node": "^2.9.0",
+    "cron-parser": "^5.5.0",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@chatluna/ai-runtime": "^2.0.0-alpha.0",
+    "@chatluna/core": "^2.0.0-alpha.0",
+    "@chatluna/permission": "^2.0.0-alpha.0",
+    "@chatluna/prompt": "^2.0.0-alpha.0",
+    "@chatluna/tool": "^2.0.0-alpha.0",
+    "@cordisjs/plugin-database": "^4.2.0",
+    "@cordisjs/plugin-loader": "^1.0.0-rc.9",
+    "@cordisjs/plugin-logger": "^1.0.2",
+    "@cordisjs/plugin-timer": "^1.1.4",
+    "@cordisjs/unyaml": "^3.0.0",
+    "@dingyi222666/yakumo-rolldown": "^1.0.1",
+    "@oxc-node/core": "^1.0.1",
+    "@satorijs/core": "^4.6.1",
+    "@satorijs/protocol": "^1.7.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.13.3",
+    "cordis": "^4.0.0-rc.12",
+    "koishi": "npm:@koishijs/core@^4.18.11",
+    "koishi-plugin-adapter-onebot": "^6.9.5",
+    "koishi-plugin-puppeteer": "^3.9.0",
+    "oxfmt": "^0.75.0",
+    "oxlint": "^1.90.0",
+    "typescript": "^7.0.2",
+    "yakumo": "^3.2.1",
+    "yakumo-tsc": "^3.0.1"
+  },
+  "peerDependencies": {
+    "chatluna": "^2.0.0-alpha.0",
+    "cordis": "^4.0.0-rc.12",
+    "koishi-plugin-puppeteer": "^3.9.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "yarn@4.18.1",
+  "scripts": {
+    "build": "yarn yakumo build",
+    "clean": "yarn yakumo clean",
+    "yakumo": "OXC_TRANSFORM_ALL=typescript node --expose-internals --import @cordisjs/unyaml --import @oxc-node/core/register node_modules/yakumo/lib/cli.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "download-fonts": "node --experimental-strip-types scripts/download-fonts.ts"
+  },
+  "cordis": {
+    "description": {
+      "zh": "ChatLuna AI 群分析插件。支持群话题分析、用户画像及历史消息工具。",
+      "en": "Group chat analysis, user personas, and historical message tools for ChatLuna."
     }
+  }
 }

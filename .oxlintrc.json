@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "node"],
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2022": true
+  },
+  "globals": {
+    "NodeJS": "readonly"
+  },
+  "ignorePatterns": ["lib/", "dist/", "temp/", "node_modules/", "**/*.js", "**/*.d.ts"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "array-callback-return": "off",
+    "no-return-assign": "off",
+    "no-sequences": "off",
+    "no-useless-escape": "off",
+    "one-var": "off",
+    "sort-imports": [
+      "warn",
+      {
+        "ignoreCase": true,
+        "ignoreDeclarationSort": true
+      }
+    ],
+    "valid-typeof": "off",
+    "import/export": "off",
+    "typescript/array-type": "error",
+    "default-param-last": "off",
+    "typescript/default-param-last": "error",
+    "no-redeclare": "off",
+    "no-undef": "off",
+    "no-unused-vars": "off",
+    "typescript/no-unused-vars": [
+      "warn",
+      {
+        "args": "none",
+        "varsIgnorePattern": "^_",
+        "ignoreRestSiblings": true,
+        "caughtErrors": "none"
+      }
+    ],
+    "no-dupe-class-members": "off",
+    "typescript/no-dupe-class-members": "error",
+    "no-inner-declarations": "off",
+    "no-useless-constructor": "off",
+    "typescript/no-this-alias": "off",
+    "no-control-regex": "off",
+    "import/default": "off"
+  }
+}

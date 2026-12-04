@@ -6,18 +6,18 @@ import { GroupAnalysisResult, UserStats } from '../types'
  * Traditional Chinese Newspaper Style (Minguo/Vintage)
  */
 export class NewspaperSkinRenderer implements SkinRenderer {
-    readonly id = 'newspaper'
-    readonly name = '报纸风格'
-    readonly containerSelector = '.paper-container'
+  readonly id = 'newspaper'
+  readonly name = '报纸风格'
+  readonly containerSelector = '.paper-container'
 
-    formatUserStats(userStats: UserStats[]): string {
-        if (!userStats || userStats.length === 0) {
-            return '<div class="empty-news">暂无人物报道</div>'
-        }
+  formatUserStats(userStats: UserStats[]): string {
+    if (!userStats || userStats.length === 0) {
+      return '<div class="empty-news">暂无人物报道</div>'
+    }
 
-        return userStats
-            .map(
-                (user, index) => `
+    return userStats
+      .map(
+        (user, index) => `
           <div class="news-profile">
             <div class="profile-rank">NO.${index + 1}</div>
             <div class="profile-main">
@@ -33,18 +33,18 @@ export class NewspaperSkinRenderer implements SkinRenderer {
             </div>
           </div>
         `
-            )
-            .join('')
+      )
+      .join('')
+  }
+
+  formatGoldenQuotes(quotes: GroupAnalysisResult['goldenQuotes']): string {
+    if (!quotes || quotes.length === 0) {
+      return '<div class="empty-news">本期无金句收录</div>'
     }
 
-    formatGoldenQuotes(quotes: GroupAnalysisResult['goldenQuotes']): string {
-        if (!quotes || quotes.length === 0) {
-            return '<div class="empty-news">本期无金句收录</div>'
-        }
-
-        return quotes
-            .map(
-                (quote) => `
+    return quotes
+      .map(
+        (quote) => `
           <div class="news-snippet">
             <div class="snippet-content">“${quote.content}”</div>
             <div class="snippet-source">
@@ -52,18 +52,18 @@ export class NewspaperSkinRenderer implements SkinRenderer {
             </div>
           </div>
         `
-            )
-            .join('')
+      )
+      .join('')
+  }
+
+  formatUserTitles(userTitles: GroupAnalysisResult['userTitles']): string {
+    if (!userTitles || userTitles.length === 0) {
+      return '<div class="empty-news">本期无特殊称号</div>'
     }
 
-    formatUserTitles(userTitles: GroupAnalysisResult['userTitles']): string {
-        if (!userTitles || userTitles.length === 0) {
-            return '<div class="empty-news">本期无特殊称号</div>'
-        }
-
-        return userTitles
-            .map(
-                (title) => `
+    return userTitles
+      .map(
+        (title) => `
           <div class="title-item">
             <div class="title-header">
                 <span class="title-name">${title.name}</span>
@@ -73,95 +73,89 @@ export class NewspaperSkinRenderer implements SkinRenderer {
             ${title.mbti && title.mbti !== 'N/A' ? `<div class="title-mbti">MBTI: ${title.mbti}</div>` : ''}
           </div>
         `
-            )
-            .join('')
+      )
+      .join('')
+  }
+
+  formatTopics(topics: GroupAnalysisResult['topics']): string {
+    if (!topics || topics.length === 0) {
+      return '<div class="empty-news">本期无重大新闻</div>'
     }
 
-    formatTopics(topics: GroupAnalysisResult['topics']): string {
-        if (!topics || topics.length === 0) {
-            return '<div class="empty-news">本期无重大新闻</div>'
-        }
-
-        return topics
-            .map(
-                (topic) => `
+    return topics
+      .map(
+        (topic) => `
              <div class="news-article">
                <h3 class="article-title">${topic.topic}</h3>
                <div class="article-meta">参与者: ${topic.contributors.join(', ')}</div>
                <div class="article-body">${topic.detail}</div>
              </div>
            `
-            )
-            .join('')
-    }
+      )
+      .join('')
+  }
 
-    generateActiveHoursChart(activeHours: Record<number, number>): string {
-        const values = Object.values(activeHours)
-        const maxCount = values.length > 0 ? Math.max(...values) : 0
-        const chartBars: string[] = []
+  generateActiveHoursChart(activeHours: Record<number, number>): string {
+    const values = Object.values(activeHours)
+    const maxCount = values.length > 0 ? Math.max(...values) : 0
+    const chartBars: string[] = []
 
-        // The container height
-        const maxBarHeight = 150
+    // The container height
+    const maxBarHeight = 150
 
-        for (let i = 0; i < 24; i++) {
-            const count = activeHours[i] || 0
-            let barHeight = maxCount > 0 ? (count / maxCount) * maxBarHeight : 0
-            if (count > 0 && barHeight < 2) {
-                barHeight = 2 // Min height
-            }
+    for (let i = 0; i < 24; i++) {
+      const count = activeHours[i] || 0
+      let barHeight = maxCount > 0 ? (count / maxCount) * maxBarHeight : 0
+      if (count > 0 && barHeight < 2) {
+        barHeight = 2 // Min height
+      }
 
-            const percentage =
-                maxCount > 0 ? Math.round((count / maxCount) * 100) : 0
+      const percentage = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0
 
-            const barStyle =
-                barHeight > 0
-                    ? `style="height: ${barHeight}px !important;"`
-                    : `style="height: 0px !important;"`
+      const barStyle = barHeight > 0 ? `style="height: ${barHeight}px !important;"` : `style="height: 0px !important;"`
 
-            chartBars.push(`
+      chartBars.push(`
                     <div class="chart-col" title="${i}:00 - ${count} 条 (${percentage}%)">
                         <div class="chart-bar" ${barStyle}></div>
                         <span class="chart-axis">${i}</span>
                     </div>
                 `)
-        }
+    }
 
-        return `
+    return `
                 <div class="news-chart">
                     ${chartBars.join('')}
                 </div>
             `
+  }
+
+  formatTags(tags: string[] | undefined): string {
+    if (!tags || tags.length === 0) {
+      return ''
     }
 
-    formatTags(tags: string[] | undefined): string {
-        if (!tags || tags.length === 0) {
-            return ''
-        }
+    return tags.map((tag) => `<span class="news-tag">${tag}</span>`).join('')
+  }
 
-        return tags
-            .map((tag) => `<span class="news-tag">${tag}</span>`)
-            .join('')
+  formatEvidence(items: string[] | '无' | undefined): string {
+    if (!items || items.length === 0 || items === '无') {
+      return '<div class="empty-news">暂无依据</div>'
     }
 
-    formatEvidence(items: string[] | '无' | undefined): string {
-        if (!items || items.length === 0 || items === '无') {
-            return '<div class="empty-news">暂无依据</div>'
-        }
-
-        const listItems = items
-            .map((item) => {
-                const quoteHtml = (item || '')
-                    .split('\n')
-                    .map((line) => line.trim())
-                    .filter(Boolean)
-                    .join('<br/>')
-                return `
+    const listItems = items
+      .map((item) => {
+        const quoteHtml = (item || '')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .join('<br/>')
+        return `
                     <li class="evidence-line">
                         ${quoteHtml}
                     </li>
                 `
-            })
-            .join('')
-        return `<ul class="evidence-list">${listItems}</ul>`
-    }
+      })
+      .join('')
+    return `<ul class="evidence-list">${listItems}</ul>`
+  }
 }

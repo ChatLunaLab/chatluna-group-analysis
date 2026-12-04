@@ -6,26 +6,26 @@ import { ArtSkinRenderer } from './art'
 import { ScrapbookSkinRenderer } from './scrapbook'
 
 class SkinRegistry {
-    private skins = new Map<string, SkinRenderer>()
+  private skins = new Map<string, SkinRenderer>()
 
-    constructor() {
-        const renderers = [
-            new Md3SkinRenderer(),
-            new AnimeSkinRenderer(),
-            new NewspaperSkinRenderer(),
-            new ArtSkinRenderer(),
-            new ScrapbookSkinRenderer()
-        ]
-        for (const renderer of renderers) this.register(renderer)
-    }
+  constructor() {
+    const renderers = [
+      new Md3SkinRenderer(),
+      new AnimeSkinRenderer(),
+      new NewspaperSkinRenderer(),
+      new ArtSkinRenderer(),
+      new ScrapbookSkinRenderer()
+    ]
+    for (const renderer of renderers) this.register(renderer)
+  }
 
-    register(skin: SkinRenderer) {
-        this.skins.set(skin.id, skin)
-    }
+  register(skin: SkinRenderer) {
+    this.skins.set(skin.id, skin)
+  }
 
-    getSafe(id: string): SkinRenderer {
-        return this.skins.get(id) || this.skins.get('md3')
-    }
+  getSafe(id: string): SkinRenderer {
+    return this.skins.get(id) || this.skins.get('md3')
+  }
 }
 
 export const skinRegistry = new SkinRegistry()

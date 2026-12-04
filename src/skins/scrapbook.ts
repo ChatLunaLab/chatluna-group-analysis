@@ -7,26 +7,26 @@ import { GroupAnalysisResult, UserStats } from '../types'
  * Features a hand-drawn, colorful, and playful aesthetic.
  */
 export class ScrapbookSkinRenderer implements SkinRenderer {
-    readonly id = 'scrapbook'
-    readonly name = 'Scrapbook'
-    readonly containerSelector = '.container'
+  readonly id = 'scrapbook'
+  readonly name = 'Scrapbook'
+  readonly containerSelector = '.container'
 
-    formatUserStats(userStats: UserStats[]): string {
-        // The scrapbook design doesn't have a dedicated user stats section like rankings in the main view
-        // It relies on "User Titles" (Portraits) for user display.
-        // If we need to display a simple list, we can implement it, but standard AstrBot scrapbook doesn't seem to have a plain ranking list.
-        // We will return empty or a simple hidden block to satisfy the interface.
-        return ''
+  formatUserStats(userStats: UserStats[]): string {
+    // The scrapbook design doesn't have a dedicated user stats section like rankings in the main view
+    // It relies on "User Titles" (Portraits) for user display.
+    // If we need to display a simple list, we can implement it, but standard AstrBot scrapbook doesn't seem to have a plain ranking list.
+    // We will return empty or a simple hidden block to satisfy the interface.
+    return ''
+  }
+
+  formatGoldenQuotes(quotes: GroupAnalysisResult['goldenQuotes']): string {
+    if (!quotes || quotes.length === 0) {
+      return ''
     }
 
-    formatGoldenQuotes(quotes: GroupAnalysisResult['goldenQuotes']): string {
-        if (!quotes || quotes.length === 0) {
-            return ''
-        }
-
-        const itemsHtml = quotes
-            .map(
-                (quote) => `
+    const itemsHtml = quotes
+      .map(
+        (quote) => `
         <div class="quote-wrapper">
             <div class="q-flex-container">
                 <div class="q-user-col">
@@ -46,10 +46,10 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             </div>
         </div>
         `
-            )
-            .join('')
+      )
+      .join('')
 
-        return `
+    return `
         <div class="quotes-section">
             <div class="section-title" style="justify-content: center;">
                 <svg class="doodle" viewBox="0 0 24 24">
@@ -60,16 +60,16 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             ${itemsHtml}
         </div>
         `
+  }
+
+  formatUserTitles(userTitles: GroupAnalysisResult['userTitles']): string {
+    if (!userTitles || userTitles.length === 0) {
+      return ''
     }
 
-    formatUserTitles(userTitles: GroupAnalysisResult['userTitles']): string {
-        if (!userTitles || userTitles.length === 0) {
-            return ''
-        }
-
-        const itemsHtml = userTitles
-            .map(
-                (title) => `
+    const itemsHtml = userTitles
+      .map(
+        (title) => `
         <div class="user-card">
             <div class="card-tape"></div>
             <div class="user-header">
@@ -89,10 +89,10 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             </div>
         </div>
         `
-            )
-            .join('')
+      )
+      .join('')
 
-        return `
+    return `
         <div class="user-section">
             <div class="section-title" style="justify-content: center;">
                 <svg class="doodle" viewBox="0 0 24 24">
@@ -105,17 +105,17 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             </div>
         </div>
         `
+  }
+
+  formatTopics(topics: GroupAnalysisResult['topics']): string {
+    if (!topics || topics.length === 0) {
+      return ''
     }
 
-    formatTopics(topics: GroupAnalysisResult['topics']): string {
-        if (!topics || topics.length === 0) {
-            return ''
-        }
-
-        const itemsHtml = topics
-            .map((topic, index) => {
-                const indexStr = String(index + 1).padStart(2, '0')
-                return `
+    const itemsHtml = topics
+      .map((topic, index) => {
+        const indexStr = String(index + 1).padStart(2, '0')
+        return `
         <div class="topic-item">
             <div class="check-box">
                 <div class="check-tick"></div>
@@ -132,10 +132,10 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             </div>
         </div>
         `
-            })
-            .join('')
+      })
+      .join('')
 
-        return `
+    return `
         <div class="topic-section">
             <div class="paper-holes">
                 <div class="hole"></div>
@@ -151,77 +151,75 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             ${itemsHtml}
         </div>
         `
-    }
+  }
 
-    formatTags(tags: string[]): string {
-        if (!tags || tags.length === 0) return ''
-        const colors = ['c1', 'c2', 'c3', 'c4']
-        return tags
-            .map((tag, i) => {
-                const colorClass = colors[i % colors.length]
-                return `<div class="washi-tape-tag ${colorClass}">${tag}</div>`
-            })
-            .join('')
-    }
+  formatTags(tags: string[]): string {
+    if (!tags || tags.length === 0) return ''
+    const colors = ['c1', 'c2', 'c3', 'c4']
+    return tags
+      .map((tag, i) => {
+        const colorClass = colors[i % colors.length]
+        return `<div class="washi-tape-tag ${colorClass}">${tag}</div>`
+      })
+      .join('')
+  }
 
-    formatEvidence(evidence: string[]): string {
-        if (!evidence || evidence.length === 0)
-            return '<div class="empty-state">暂无证据</div>'
-        return evidence
-            .map((item, index) => {
-                // Random rotation between -3 and 3 degrees
-                const rot = (Math.random() * 6 - 3).toFixed(1) + 'deg'
-                return `
+  formatEvidence(evidence: string[]): string {
+    if (!evidence || evidence.length === 0) return '<div class="empty-state">暂无证据</div>'
+    return evidence
+      .map((item, index) => {
+        // Random rotation between -3 and 3 degrees
+        const rot = (Math.random() * 6 - 3).toFixed(1) + 'deg'
+        return `
             <div class="evidence-card-pin" style="--rot: ${rot};">
                 ${item}
             </div>
             `
-            })
-            .join('')
+      })
+      .join('')
+  }
+
+  generateActiveHoursChart(activeHours: Record<number, number>): string {
+    const items = []
+    let maxCount = 0
+    for (const count of Object.values(activeHours)) {
+      if (count > maxCount) maxCount = count
     }
 
-    generateActiveHoursChart(activeHours: Record<number, number>): string {
-        const items = []
-        let maxCount = 0
-        for (const count of Object.values(activeHours)) {
-            if (count > maxCount) maxCount = count
-        }
+    for (let i = 0; i < 24; i++) {
+      const count = activeHours[i] || 0
+      const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
 
-        for (let i = 0; i < 24; i++) {
-            const count = activeHours[i] || 0
-            const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
+      let colorVar = 'var(--color-purple)'
+      // Min height 4px to show the bar even if small
+      let height = `max(4px, ${percentage}%)`
 
-            let colorVar = 'var(--color-purple)'
-            // Min height 4px to show the bar even if small
-            let height = `max(4px, ${percentage}%)`
+      if (count === 0) {
+        height = '0px'
+      } else if (percentage >= 70) {
+        colorVar = 'var(--accent-orange)'
+      } else if (percentage >= 30) {
+        colorVar = 'var(--color-green)'
+      } else {
+        colorVar = 'var(--color-blue)'
+      }
 
-            if (count === 0) {
-                height = '0px'
-            } else if (percentage >= 70) {
-                colorVar = 'var(--accent-orange)'
-            } else if (percentage >= 30) {
-                colorVar = 'var(--color-green)'
-            } else {
-                colorVar = 'var(--color-blue)'
-            }
+      // Add a class to conditionally show values if count > 0
+      const columnClass = count > 0 ? 'chart-column show-value' : 'chart-column'
 
-            // Add a class to conditionally show values if count > 0
-            const columnClass =
-                count > 0 ? 'chart-column show-value' : 'chart-column'
-
-            items.push(`
+      items.push(`
             <div class="${columnClass}" title="${String(i).padStart(2, '0')}:00 - ${count}条">
                 <div class="bar-value-top">${count > 0 ? count : ''}</div>
                 <div class="bar-vertical" style="height: ${height}; background: ${colorVar};"></div>
                 <div class="bar-label-x">${String(i).padStart(2, '0')}</div>
             </div>
             `)
-        }
+    }
 
-        return `
+    return `
         <div class="chart-container-horizontal">
             ${items.join('')}
         </div>
         `
-    }
+  }
 }

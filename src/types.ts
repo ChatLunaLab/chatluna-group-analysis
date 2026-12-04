@@ -1,170 +1,170 @@
-import type { h } from 'koishi'
+import type h from '@satorijs/element'
 
 export interface OneBotMessage {
-    message_id: number
-    message_seq: number
-    time: number
-    raw_message: string
-    sender: {
-        user_id: number
-        nickname: string
-        card?: string
-    }
+  message_id: number
+  message_seq: number
+  time: number
+  raw_message: string
+  sender: {
+    user_id: number
+    nickname: string
+    card?: string
+  }
 }
 
 export interface UserStats {
-    userId: string
-    nickname: string
-    messageCount: number
-    charCount: number
-    lastActive: Date
-    avatar?: string
-    replyCount: number
-    emojiRatio: number
-    atCount: number
-    emojiStats: Record<string, number>
-    nightRatio: number
-    avgChars: number
-    replyRatio: number
-    nightMessages: number
-    activeHours: Record<number, number>
+  userId: string
+  nickname: string
+  messageCount: number
+  charCount: number
+  lastActive: Date
+  avatar?: string
+  replyCount: number
+  emojiRatio: number
+  atCount: number
+  emojiStats: Record<string, number>
+  nightRatio: number
+  avgChars: number
+  replyRatio: number
+  nightMessages: number
+  activeHours: Record<number, number>
 }
 
 export interface SummaryTopic {
-    topic: string
-    contributors: string[]
-    detail: string
+  topic: string
+  contributors: string[]
+  detail: string
 }
 
 export interface UserTitle {
-    name: string
-    id: number
-    title: string
-    mbti: string
-    reason: string
-    avatar?: string
+  name: string
+  id: number
+  title: string
+  mbti: string
+  reason: string
+  avatar?: string
 }
 
 export interface GoldenQuote {
-    content: string
-    sender: string
-    reason: string
+  content: string
+  sender: string
+  reason: string
 }
 
 export interface UserPersonaProfile {
-    userId: string
-    username: string
-    summary: string
-    keyTraits: string[]
-    interests: string[]
-    communicationStyle: string
-    analysisDate?: string
-    evidence: string[]
-    lastMergedFromHistory?: boolean
+  userId: string
+  username: string
+  summary: string
+  keyTraits: string[]
+  interests: string[]
+  communicationStyle: string
+  analysisDate?: string
+  evidence: string[]
+  lastMergedFromHistory?: boolean
 }
 
 export interface GroupAnalysisResult {
-    totalMessages: number
-    totalChars: number
-    totalParticipants: number
-    emojiCount: number
-    mostActiveUser: UserStats | null
-    mostActivePeriod: string
-    userStats: UserStats[]
-    topics: SummaryTopic[]
-    userTitles: UserTitle[]
-    goldenQuotes: GoldenQuote[]
-    activeHoursData: Record<number, number>
-    analysisDate: string
-    groupName: string
+  totalMessages: number
+  totalChars: number
+  totalParticipants: number
+  emojiCount: number
+  mostActiveUser: UserStats | null
+  mostActivePeriod: string
+  userStats: UserStats[]
+  topics: SummaryTopic[]
+  userTitles: UserTitle[]
+  goldenQuotes: GoldenQuote[]
+  activeHoursData: Record<number, number>
+  analysisDate: string
+  groupName: string
 }
 
 export interface QueryTargetTime {
-    description?: string
-    startTime?: string
-    endTime?: string
+  description?: string
+  startTime?: string
+  endTime?: string
 }
 
 export interface QueryIntent {
-    action?: '只分析' | '分析加对话' | '只对话'
-    keywords?: string[]
-    topics?: string[]
-    nicknames?: string[]
-    targetTime?: QueryTargetTime
-    query?: string
+  action?: '只分析' | '分析加对话' | '只对话'
+  keywords?: string[]
+  topics?: string[]
+  nicknames?: string[]
+  targetTime?: QueryTargetTime
+  query?: string
 }
 
 export interface AnalysisPromptContext {
-    keywords?: string[]
-    topics?: string[]
-    nicknames?: string[]
-    query?: string
-    timeRange?: {
-        start: Date
-        end: Date
-        description?: string
-    }
+  keywords?: string[]
+  topics?: string[]
+  nicknames?: string[]
+  query?: string
+  timeRange?: {
+    start: Date
+    end: Date
+    description?: string
+  }
 }
 
 export interface BasicStatsResult {
-    userStats: Record<string, UserStats>
-    totalChars: number
-    totalEmojiCount: number
-    allMessagesText: string[]
+  userStats: Record<string, UserStats>
+  totalChars: number
+  totalEmojiCount: number
+  allMessagesText: string[]
 }
 
 export interface MessageFilter {
-    platform?: string
-    guildId?: string
-    channelId?: string
-    userId?: string[]
-    selfId?: string
-    startTime?: Date
-    endTime?: Date
-    limit?: number
-    offset?: number
-    purpose?: 'group-analysis' | 'user-persona' | 'general'
+  platform?: string
+  guildId?: string
+  channelId?: string
+  userId?: string[]
+  selfId?: string
+  startTime?: Date
+  endTime?: Date
+  limit?: number
+  offset?: number
+  purpose?: 'group-analysis' | 'user-persona' | 'general'
 }
 
 export interface StoredMessage {
-    id: string
-    platform: string
-    selfId: string
-    channelId: string
-    avatarUrl: string
-    guildId?: string
-    userId: string
-    username: string
-    content: string
-    timestamp: Date
-    messageId?: string
-    elements?: h[]
+  id: string
+  platform: string
+  selfId: string
+  channelId: string
+  avatarUrl: string
+  guildId?: string
+  userId: string
+  username: string
+  content: string
+  timestamp: Date
+  messageId?: string
+  elements?: h[]
 }
 
 export interface ActivityStats {
-    windowStart: number
-    count: number
+  windowStart: number
+  count: number
 }
 
 export interface PersistenceBuffer {
-    messages: StoredMessage[]
-    lastMessageAt: number
+  messages: StoredMessage[]
+  lastMessageAt: number
 }
 
 export interface PersonaRecord {
-    id: string
-    platform: string
-    selfId: string
-    userId: string
-    username: string
-    roles: string[]
-    persona?: string
-    lastAnalysisAt?: Date
-    updatedAt?: Date
+  id: string
+  platform: string
+  selfId: string
+  userId: string
+  username: string
+  roles: string[]
+  persona?: string
+  lastAnalysisAt?: Date
+  updatedAt?: Date
 }
 
 export interface PersonaCache {
-    record: PersonaRecord
-    pendingMessages: number
-    parsedPersona: UserPersonaProfile | null
+  record: PersonaRecord
+  pendingMessages: number
+  parsedPersona: UserPersonaProfile | null
 }
