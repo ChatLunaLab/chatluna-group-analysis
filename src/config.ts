@@ -138,11 +138,13 @@ export const Config: Schema<Config> = Schema.intersect([
   Schema.object({
     model: modelAddressSchema({
       description: '使用的 LLM 模型或角色。',
-      modality: 'chat'
+      modality: 'chat',
+      roles: true
     }),
     smallModel: modelAddressSchema({
       description: '用于请求解析的小模型（未设置则使用默认模型）。',
-      modality: 'chat'
+      modality: 'chat',
+      roles: true
     }),
     temperature: Schema.number().description('生成的温度。').min(0).max(2).default(1.5)
   }).description('LLM 设置'),
