@@ -53,7 +53,7 @@ export interface Config {
   personaMinMessages: number
   registerTools: boolean
   theme: 'light' | 'dark' | 'auto'
-  skin: 'md3' | 'anime' | 'newspaper' | 'art' | 'scrapbook'
+  skin: 'md3' | 'anime' | 'newspaper' | 'art' | 'scrapbook' | 'random'
 
   debug?: boolean
 }
@@ -130,7 +130,8 @@ export const Config: Schema<Config> = Schema.intersect([
       Schema.const('anime').description('二次元风格'),
       Schema.const('newspaper').description('报纸风格'),
       Schema.const('art').description('艺术风格'),
-      Schema.const('scrapbook').description('手账风格')
+      Schema.const('scrapbook').description('手账风格'),
+      Schema.const('random').description('随机')
     ])
       .description('渲染界面皮肤。')
       .default('md3')

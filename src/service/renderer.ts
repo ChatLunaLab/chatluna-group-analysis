@@ -6,7 +6,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { Config } from '../config'
 import { GroupAnalysisResult, UserPersonaProfile } from '../types'
-import { skinRegistry } from '../skins'
+import { skinRegistry, type SkinRenderer } from '../skins'
 
 type Page = Awaited<ReturnType<Context['puppeteer']['page']>>
 
@@ -16,6 +16,7 @@ export class RendererService extends Service {
   static inject = ['puppeteer']
 
   private templateDir: string
+  private skinSyncTasks = new Map<string, Promise<void>>()
 
   constructor(
     ctx: Context,
@@ -26,21 +27,20 @@ export class RendererService extends Service {
   }
 
   async renderGroupAnalysisToPdf(data: GroupAnalysisResult): Promise<Buffer> {
-    const skin = this.config.skin || 'md3'
-    const values = await this.createGroupValues(data, this.getTheme(this.config.theme), skin)
-    return this.renderPage(skin, 'template_group.html', values, async (page) =>
+    const renderer = skinRegistry.resolve(this.config.skin)
+    const values = await this.createGroupValues(data, this.getTheme(this.config.theme), renderer)
+    return this.renderPage(renderer.id, 'template_group.html', values, async (page) =>
       Buffer.from(await page.pdf({ format: 'A4' }))
     )
   }
 
   async renderGroupAnalysis(data: GroupAnalysisResult, config: Config): Promise<Buffer | string> {
     try {
-      const skin = config.skin || 'md3'
-      const values = await this.createGroupValues(data, this.getTheme(config.theme), skin)
-      return await this.renderPage(skin, 'template_group.html', values, async (page) => {
-        const selector = skinRegistry.getSafe(skin).containerSelector
-        const element = await page.$(selector)
-        if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${selector} 元素。`)
+      const renderer = skinRegistry.resolve(config.skin)
+      const values = await this.createGroupValues(data, this.getTheme(config.theme), renderer)
+      return await this.renderPage(renderer.id, 'template_group.html', values, async (page) => {
+        const element = await page.$(renderer.containerSelector)
+        if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${renderer.containerSelector} 元素。`)
         return Buffer.from(await element.screenshot({}))
       })
     } catch (error) {
@@ -56,8 +56,7 @@ export class RendererService extends Service {
     config: Config
   ): Promise<Buffer | string> {
     try {
-      const skin = config.skin || 'md3'
-      const renderer = skinRegistry.getSafe(skin)
+      const renderer = skinRegistry.resolve(config.skin)
       const values = {
         avatar: await this.imageToBase64(avatar || FALLBACK_AVATAR),
         username,
@@ -69,7 +68,7 @@ export class RendererService extends Service {
         evidence: renderer.formatEvidence(data.evidence),
         theme: this.getTheme(config.theme)
       }
-      return await this.renderPage(skin, 'template_user.html', values, async (page) => {
+      return await this.renderPage(renderer.id, 'template_user.html', values, async (page) => {
         const element = await page.$(renderer.containerSelector)
         if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${renderer.containerSelector} 元素。`)
         return Buffer.from(await element.screenshot())
@@ -81,8 +80,24 @@ export class RendererService extends Service {
   }
 
   async [Service.init]() {
+    const skins = this.config.skin === 'random' ? skinRegistry.ids() : [skinRegistry.getSafe(this.config.skin).id]
+    await Promise.all(skins.map((skin) => this.ensureSkinTemplates(skin)))
+  }
+
+  private ensureSkinTemplates(skin: string) {
+    let task = this.skinSyncTasks.get(skin)
+    if (!task) {
+      task = this.syncSkinTemplates(skin).catch((error) => {
+        this.skinSyncTasks.delete(skin)
+        throw error
+      })
+      this.skinSyncTasks.set(skin, task)
+    }
+    return task
+  }
+
+  private async syncSkinTemplates(skin: string) {
     const dirname = path.dirname(fileURLToPath(import.meta.url))
-    const skin = this.config.skin || 'md3'
     const source = path.resolve(dirname, '../resources', skin)
     const destination = path.resolve(this.templateDir, skin)
 
@@ -97,8 +112,7 @@ export class RendererService extends Service {
     )
   }
 
-  private async createGroupValues(data: GroupAnalysisResult, theme: string, skin: string) {
-    const renderer = skinRegistry.getSafe(skin)
+  private async createGroupValues(data: GroupAnalysisResult, theme: string, renderer: SkinRenderer) {
     const users = data.userStats
     const randomUser = users.length ? users[Math.floor(Math.random() * users.length)] : undefined
     const avatar = randomUser && randomUser.avatar ? randomUser.avatar : FALLBACK_AVATAR
@@ -127,6 +141,7 @@ export class RendererService extends Service {
     values: Record<string, string>,
     action: (page: Page) => Promise<T>
   ): Promise<T> {
+    await this.ensureSkinTemplates(skin)
     const directory = path.resolve(this.templateDir, skin)
     const template = await fs.readFile(path.resolve(directory, templateName), 'utf-8')
     const output = path.resolve(directory, `${Math.random().toString(36).slice(2, 15)}.html`)

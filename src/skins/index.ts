@@ -23,8 +23,18 @@ class SkinRegistry {
     this.skins.set(skin.id, skin)
   }
 
-  getSafe(id: string): SkinRenderer {
-    return this.skins.get(id) || this.skins.get('md3')
+  ids(): string[] {
+    return [...this.skins.keys()]
+  }
+
+  getSafe(id?: string): SkinRenderer {
+    return (id && this.skins.get(id)) || this.skins.get('md3')
+  }
+
+  resolve(id?: string): SkinRenderer {
+    if (id !== 'random') return this.getSafe(id)
+    const renderers = [...this.skins.values()]
+    return renderers[Math.floor(Math.random() * renderers.length)] || this.getSafe('md3')
   }
 }
 
