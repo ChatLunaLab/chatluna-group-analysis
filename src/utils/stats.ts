@@ -34,7 +34,7 @@ export function calculateBasicStats(messages: StoredMessage[]): BasicStatsResult
       } else if (el.type === 'face') {
         stat.emojiStats.face = (stat.emojiStats.face || 0) + 1
         totalEmojiCount++
-      } else if (el.type === 'image' && el.attrs.subType != null && el.attrs.subType !== 0) {
+      } else if (el.type === 'mface' || (el.type === 'image' && isAnimatedImage(el))) {
         stat.emojiStats.sticker = (stat.emojiStats.sticker || 0) + 1
         totalEmojiCount++
       }
@@ -44,7 +44,7 @@ export function calculateBasicStats(messages: StoredMessage[]): BasicStatsResult
       allMessagesText.push(`${msg.username}(${msg.userId}): ${pureText.trim()}`)
     }
 
-    const charCount = pureText.length || msg.content.length
+    const charCount = pureText.length
     stat.charCount += charCount
     totalChars += charCount
   }
@@ -78,6 +78,13 @@ function createUserStats(msg: StoredMessage): UserStats {
     nightMessages: 0,
     activeHours: Object.fromEntries(Array.from({ length: 24 }, (_, hour) => [hour, 0]))
   }
+}
+
+function isAnimatedImage(el: h) {
+  const subType = el.attrs.subType ?? el.attrs.sub_type
+  if (Number(subType) === 1) return true
+  const summary = typeof el.attrs.summary === 'string' ? el.attrs.summary : ''
+  return summary.includes('动画表情')
 }
 
 function ratio(value: number, total: number) {

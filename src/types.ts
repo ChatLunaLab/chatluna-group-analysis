@@ -1,10 +1,16 @@
 import type h from '@satorijs/element'
 
+export interface OneBotMessageSegment {
+  type: string
+  data?: Record<string, unknown>
+}
+
 export interface OneBotMessage {
   message_id: number
   message_seq: number
   time: number
   raw_message: string
+  message?: OneBotMessageSegment[] | string
   sender: {
     user_id: number
     nickname: string

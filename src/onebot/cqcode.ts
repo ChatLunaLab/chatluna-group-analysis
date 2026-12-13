@@ -1,6 +1,30 @@
 import h from '@satorijs/element'
+import type { OneBotMessageSegment } from '../types'
 
 const pattern = /\[CQ:(\w+)((,\w+=[^,\]]*)*)\]/
+
+export function parseOneBotSegments(segments: OneBotMessageSegment[]): h[] {
+  const elements: h[] = []
+
+  for (const segment of segments) {
+    if (!segment || typeof segment.type !== 'string') continue
+    const raw = segment.data ?? {}
+
+    if (segment.type === 'text') {
+      const content = typeof raw.text === 'string' ? raw.text : raw.text != null ? String(raw.text) : ''
+      if (content) elements.push(h('text', { content }))
+      continue
+    }
+
+    const data: Record<string, unknown> = { ...raw }
+    if (segment.type === 'image' && raw.sub_type !== undefined) {
+      data.subType = Number(raw.sub_type)
+    }
+    elements.push(h(segment.type, data))
+  }
+
+  return elements
+}
 
 export function parseCQCode(source: string): h[] {
   const elements: h[] = []

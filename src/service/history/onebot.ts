@@ -3,7 +3,7 @@ import type { OneBotBot } from 'koishi-plugin-adapter-onebot'
 import { Config } from '../../config'
 import { MessageFilter, OneBotMessage, StoredMessage } from '../../types'
 import { getAvatarUrl } from '../../utils/message'
-import { parseCQCode } from '../../onebot/cqcode'
+import { parseCQCode, parseOneBotSegments } from '../../onebot/cqcode'
 import { filterHistoryMessages } from './shared'
 
 export async function readOneBotHistory(ctx: Context, config: Config, filter: MessageFilter) {
@@ -43,7 +43,12 @@ export async function readOneBotHistory(ctx: Context, config: Config, filter: Me
     if (!batch.length) break
 
     const parsed = batch.map((msg): StoredMessage => {
-      const content = msg.raw_message || ''
+      const elements = Array.isArray(msg.message)
+        ? parseOneBotSegments(msg.message)
+        : parseCQCode(msg.raw_message || (typeof msg.message === 'string' ? msg.message : ''))
+      const content =
+        msg.raw_message ||
+        (typeof msg.message === 'string' ? msg.message : elements.map((el) => el.toString()).join(''))
       return {
         id: `onebot_${bot.selfId}_${targetId}_${msg.message_id}`,
         platform: 'onebot',
@@ -56,7 +61,7 @@ export async function readOneBotHistory(ctx: Context, config: Config, filter: Me
         avatarUrl: getAvatarUrl(msg.sender.user_id),
         timestamp: new Date(msg.time * 1000),
         messageId: String(msg.message_id),
-        elements: parseCQCode(content)
+        elements
       }
     })
     messages.push(...filterHistoryMessages(parsed, requestFilter, config))
