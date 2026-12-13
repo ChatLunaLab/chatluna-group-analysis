@@ -42,29 +42,31 @@ export function apply(ctx: Context, config: Config) {
     }
   )
 
-  ctx.prompt.variable(
-    {
-      name: 'group_user_persona',
-      mutable: true,
-      args: [{ name: 'userId', optional: true }],
-      zones: ['context', 'input'],
-      description: 'Retrieve the stored persona profile for a user ID, defaulting to the current user.'
-    },
-    async ({ args, env }) => {
-      if (!env.platform || !env.selfId || env.isDirect || (!env.guildId && !env.channelId)) return ''
+  if (config.enablePersona) {
+    ctx.prompt.variable(
+      {
+        name: 'group_user_persona',
+        mutable: true,
+        args: [{ name: 'userId', optional: true }],
+        zones: ['context', 'input'],
+        description: 'Retrieve the stored persona profile for a user ID, defaulting to the current user.'
+      },
+      async ({ args, env }) => {
+        if (!env.platform || !env.selfId || env.isDirect || (!env.guildId && !env.channelId)) return ''
 
-      const userId = args[0] || env.userId
-      if (!userId || config.personaUserFilter.includes(userId)) return ''
+        const userId = args[0] || env.userId
+        if (!userId || config.personaUserFilter.includes(userId)) return ''
 
-      try {
-        const result = await ctx.chatluna_group_analysis.getUserPersona(env.platform, env.selfId, userId)
-        return result ? formatPersona(result.profile, result.username) : ''
-      } catch (error) {
-        ctx.logger.error('Error retrieving user persona:', error)
-        return ''
+        try {
+          const result = await ctx.chatluna_group_analysis.getUserPersona(env.platform, env.selfId, userId)
+          return result ? formatPersona(result.profile, result.username) : ''
+        } catch (error) {
+          ctx.logger.error('Error retrieving user persona:', error)
+          return ''
+        }
       }
-    }
-  )
+    )
+  }
 }
 
 function formatPersona(profile: UserPersonaProfile, username: string) {

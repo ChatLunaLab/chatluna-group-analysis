@@ -46,6 +46,7 @@ export interface Config {
   autoAnalysisCooldown: number
   cronAnalysisDays: number
   useCalendarDayWindow: boolean
+  enablePersona: boolean
   personaAnalysisMessageInterval: number
   personaCacheLifetimeDays: number
   personaLookbackDays: number
@@ -150,6 +151,9 @@ export const Config: Schema<Config> = Schema.intersect([
     temperature: Schema.number().description('生成的温度。').min(0).max(2).default(1.5)
   }).description('LLM 设置'),
   Schema.object({
+    enablePersona: Schema.boolean()
+      .default(true)
+      .description('是否启用用户画像功能。关闭后将停用用户画像自动更新、相关命令、工具与提示词变量。'),
     personaUserFilter: Schema.array(String)
       .role('table')
       .description('用户画像过滤列表。这些用户 ID 将无法分析用户画像（包括自动分析和手动命令调用）。')
@@ -157,7 +161,7 @@ export const Config: Schema<Config> = Schema.intersect([
     personaAnalysisMessageInterval: Schema.number()
       .description('跨群用户画像分析的触发阈值，新消息累计达到该条数时尝试更新画像。设置为 0 则关闭自动画像分析。')
       .min(0)
-      .default(50),
+      .default(0),
     personaCacheLifetimeDays: Schema.number()
       .description('用户画像缓存结果的保留天数。超过此时长后再次请求会重新生成画像。')
       .min(0)

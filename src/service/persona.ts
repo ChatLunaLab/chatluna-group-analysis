@@ -50,7 +50,7 @@ export class PersonaService extends Service {
       { primary: 'id' }
     )
 
-    if (!config.personaAnalysisMessageInterval) return
+    if (!config.enablePersona || !config.personaAnalysisMessageInterval) return
     ctx.chatluna_group_analysis_message.onUserMessage(async (session) => {
       const allowed = shouldListenToMessage(session, config.listenerGroups, config.enableAllGroupsByDefault)
       if (allowed) await this.handleIncomingMessage(session)
@@ -58,6 +58,7 @@ export class PersonaService extends Service {
   }
 
   async getUserPersona(platform: string, selfId: string, userId: string) {
+    if (!this.config.enablePersona) return null
     const id = buildPersonaRecordId(platform, selfId, userId)
     const cache = await this.ensureCache(id, {
       platform,
@@ -70,6 +71,10 @@ export class PersonaService extends Service {
   }
 
   async executeUserPersonaAnalysis(session: Session, userId: string, force = false) {
+    if (!this.config.enablePersona) {
+      await session.send('用户画像功能已关闭。')
+      return
+    }
     await session.send('正在查询用户画像数据，请稍候...')
 
     try {
