@@ -35,7 +35,7 @@
 ### 核心组件
 
 ```
-src/skins/
+src/plugins/renderer/skins/
 ├── index.ts          # 皮肤注册中心
 ├── types.ts          # 类型定义和接口
 ├── md3.ts            # Material Design 3 皮肤
@@ -59,7 +59,7 @@ resources/
 
 ### 第 1 步：创建皮肤渲染器类
 
-在 `src/skins/` 目录下创建新的 TypeScript 文件，例如 `my-skin.ts`：
+在 `src/plugins/renderer/skins/` 目录下创建新的 TypeScript 文件，例如 `my-skin.ts`：
 
 ```typescript
 import { SkinRenderer, getAvatarUrl } from './types'
@@ -122,7 +122,7 @@ export class MySkinRenderer implements SkinRenderer {
 
 ### 第 2 步：注册皮肤
 
-在 `src/skins/index.ts` 中导入并注册您的皮肤：
+在 `src/plugins/renderer/skins/index.ts` 中导入并注册您的皮肤：
 
 ```typescript
 import { MySkinRenderer } from './my-skin'
@@ -441,11 +441,11 @@ body.dark-theme {
 
 ### 示例 1：简约卡片风格
 
-参考 `src/skins/md3.ts` 的实现，使用简洁的卡片布局。
+参考 `src/plugins/renderer/skins/md3.ts` 的实现，使用简洁的卡片布局。
 
 ### 示例 2：游戏风格界面
 
-参考 `src/skins/anime.ts` 的实现，使用对话框和角色卡片。
+参考 `src/plugins/renderer/skins/anime.ts` 的实现，使用对话框和角色卡片。
 
 ### 获取用户头像
 
@@ -509,8 +509,8 @@ plugins:
 
 ### PR 检查清单
 
-- [ ] 在 `src/skins/` 中实现了完整的 `SkinRenderer` 接口
-- [ ] 在 `src/skins/index.ts` 中注册了皮肤
+- [ ] 在 `src/plugins/renderer/skins/` 中实现了完整的 `SkinRenderer` 接口
+- [ ] 在 `src/plugins/renderer/skins/index.ts` 中注册了皮肤
 - [ ] 在 `resources/` 中提供了所有必需的资源文件
 - [ ] 在 `src/config.ts` 中添加了配置选项
 - [ ] 支持亮色和暗色两种主题

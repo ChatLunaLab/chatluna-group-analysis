@@ -228,7 +228,7 @@ export class LLMService extends Service {
     }
   }
 
-  private async callYaml<S, T>(
+  async callYaml<S, T>(
     schema: Schema<S, T>,
     prompt: string,
     taskName: string,
@@ -266,7 +266,7 @@ export class LLMService extends Service {
   }
 }
 
-function fillPrompt(template: string, values: Record<string, string | number>) {
+export function fillPrompt(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (match, key) => {
     const value = values[key]
     return value === undefined ? match : String(value)

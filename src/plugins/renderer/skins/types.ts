@@ -1,4 +1,4 @@
-import type { GroupAnalysisResult, UserPersonaProfile, UserStats } from '../types'
+import type { GroupAnalysisResult, UserPersonaProfile, UserStats } from '../../../types'
 
 export interface SkinRenderer {
   readonly id: string
@@ -14,4 +14,4 @@ export interface SkinRenderer {
   formatEvidence(evidence: UserPersonaProfile['evidence']): string
 }
 
-export { getAvatarUrl } from '../utils/message'
+export { getAvatarUrl } from '../../../utils/message'

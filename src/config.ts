@@ -55,6 +55,17 @@ export interface Config {
   registerTools: boolean
   theme: 'light' | 'dark' | 'auto'
   skin: 'md3' | 'anime' | 'newspaper' | 'art' | 'scrapbook' | 'random'
+  enableComic: boolean
+  comicModel: string
+  comicTextModel?: string
+  comicPanels: 1 | 2 | 3 | 4 | 6
+  comicSize: string
+  comicStyle: string
+  comicUseAvatars: boolean
+  comicMaxCharacters: number
+  comicTimeout: number
+  comicAfterAutoAnalysis: boolean
+  promptComicStoryboard: string
 
   debug?: boolean
 }
@@ -136,7 +147,7 @@ export const Config: Schema<Config> = Schema.intersect([
     ])
       .description('渲染界面皮肤。')
       .default('md3')
-  }).description('分析渲染设置'),
+  }).description('分析渲染设置（需要安装 puppeteer 服务；未安装时自动改为文本输出）'),
   Schema.object({
     model: modelAddressSchema({
       description: '使用的 LLM 模型或角色。',
@@ -153,7 +164,7 @@ export const Config: Schema<Config> = Schema.intersect([
   Schema.object({
     enablePersona: Schema.boolean()
       .default(true)
-      .description('是否启用用户画像功能。关闭后将停用用户画像自动更新、相关命令、工具与提示词变量。'),
+      .description('是否启用用户画像子插件。关闭后将停用用户画像自动更新、相关命令、工具与提示词变量。'),
     personaUserFilter: Schema.array(String)
       .role('table')
       .description('用户画像过滤列表。这些用户 ID 将无法分析用户画像（包括自动分析和手动命令调用）。')
@@ -178,6 +189,43 @@ export const Config: Schema<Config> = Schema.intersect([
       .default(400),
     personaMinMessages: Schema.number().description('触发用户画像分析所需的最少历史消息数量。').min(10).default(20)
   }).description('用户画像设置'),
+  Schema.object({
+    enableComic: Schema.boolean()
+      .default(false)
+      .description('是否启用群漫画子插件：根据群分析结果生成分镜，再交给画图模型绘制多格漫画。'),
+    comicModel: modelAddressSchema({
+      description: '用于绘制漫画的画图模型或角色。',
+      modality: 'draw',
+      roles: true,
+      default: '@draw'
+    }),
+    comicTextModel: modelAddressSchema({
+      description: '用于生成分镜的 LLM 模型（未设置则使用默认模型）。',
+      modality: 'chat',
+      roles: true
+    }),
+    comicPanels: Schema.union([1, 2, 3, 4, 6]).description('漫画分格数量。').default(4),
+    comicSize: Schema.string()
+      .description('出图尺寸（宽x高），例如 1024x1024、1024x1536。具体可用尺寸取决于画图模型。')
+      .default('1024x1024'),
+    comicStyle: Schema.string()
+      .role('textarea')
+      .description('画风描述（英文效果最好），会直接写进画图提示词。')
+      .default(
+        'Japanese manga style, clean line art, cel shading, soft pastel colors, cute chibi-leaning proportions, comedic exaggerated expressions'
+      ),
+    comicUseAvatars: Schema.boolean()
+      .default(true)
+      .description('是否把出场群友的头像作为参考图传给画图模型，让角色长得像群友（需要画图模型支持参考图）。'),
+    comicMaxCharacters: Schema.number()
+      .min(1)
+      .max(6)
+      .step(1)
+      .description('漫画中最多出场的群友数量（也是最多传入的头像数量）。')
+      .default(3),
+    comicTimeout: Schema.number().min(30).description('单次出图的超时时间（秒）。').default(300),
+    comicAfterAutoAnalysis: Schema.boolean().default(false).description('定时分析完成后，是否自动为该群追加一张漫画。')
+  }).description('群漫画设置'),
   Schema.object({
     promptTopic: Schema.string()
       .description('话题分析的提示词模板。')
@@ -329,6 +377,50 @@ export const Config: Schema<Config> = Schema.intersect([
       )
   }).description('高级设置'),
   Schema.object({
+    promptComicStoryboard: Schema.string()
+      .description('群漫画分镜的提示词模板。')
+      .role('textarea')
+      .default(
+        `你是一名擅长群聊梗漫的漫画编剧兼分镜师。请根据下面的群聊分析结果，创作一则 {panels} 格漫画的分镜。
+
+创作要求：
+1. 从话题、金句和群友称号里挑出最有梗、最有画面感的内容，每格只表现一个情节；整体要有起承转合，最后一格必须是反转或笑点。
+2. 出场角色只能从「出场群友」里选，角色名直接使用群友昵称。每个角色要在 characters 里写清外观：发型、发色、服装、标志性道具或表情，并结合其称号或聊天特点做夸张设定。不要创造与群友无关的角色。
+3. characters 里每个角色都要带上对应的 userId（出场群友列表括号中的 ID），用于匹配头像参考图。
+4. scene 用英文描述画面：谁在做什么动作、表情、镜头远近、背景。只写画面，不要在 scene 里写台词或任何需要画出来的文字，也不要出现 QQ 号、ID。
+5. speech 是该格的气泡台词，使用中文，每格最多一句，不超过 15 个字，可以化用金句原文；speaker 填说话的角色名。没有台词时留空。
+6. caption 是底部旁白，可选，不超过 12 个字。
+7. title 是漫画标题，不超过 10 个字。
+8. 内容保持幽默但不过分冒犯，不要出现色情、血腥或人身攻击的画面。
+
+群名：{groupName}
+
+出场群友：
+{cast}
+
+热门话题：
+{topics}
+
+金句：
+{goldenQuotes}
+
+群友称号：
+{userTitles}
+
+请严格按照以下 YAML 格式返回，放在 markdown 代码块中：
+\`\`\`yaml
+title: "漫画标题"
+characters:
+  - name: "群友昵称"
+    userId: "群友 ID"
+    look: "English appearance description: hairstyle, hair color, outfit, signature props"
+panels:
+  - scene: "English scene description: action, expression, camera, background"
+    speaker: "说话的角色名"
+    speech: "气泡台词"
+    caption: "底部旁白"
+\`\`\``
+      ),
     promptQueryParser: Schema.string()
       .description('群分析自然语言解析提示词模板。')
       .role('textarea')
@@ -418,4 +510,4 @@ targetTime:
 
 export const name = 'chatluna-group-analysis'
 
-export const inject = ['puppeteer', 'chatluna', 'ai', 'database', 'satori', 'koishi', 'timer', 'permissions']
+export const inject = ['chatluna', 'ai', 'database', 'satori', 'koishi', 'timer', 'permissions']

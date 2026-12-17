@@ -1,6 +1,7 @@
 import { Context, Service } from 'cordis'
 import type { Session } from '@satorijs/core'
 import h from '@satorijs/element'
+import type {} from '../plugins/renderer/service'
 import { Config } from '../config'
 import { AnalysisPromptContext, GroupAnalysisResult, QueryIntent, StoredMessage } from '../types'
 import {
@@ -11,18 +12,13 @@ import {
   isCacheExpired
 } from '../utils'
 
-interface AnalysisTarget {
+export interface AnalysisTarget {
   guildId?: string
   channelId?: string
 }
 
 export class AnalysisService extends Service {
-  static readonly inject = [
-    'chatluna_group_analysis_llm',
-    'chatluna_group_analysis_message',
-    'chatluna_group_analysis_renderer',
-    'chatluna_group_analysis_persona'
-  ]
+  static readonly inject = ['chatluna_group_analysis_llm', 'chatluna_group_analysis_message']
 
   private cache = new Map<string, { result: GroupAnalysisResult; analyzedAt: Date }>()
 
@@ -31,14 +27,6 @@ export class AnalysisService extends Service {
     public config: Config
   ) {
     super(ctx, 'chatluna_group_analysis')
-  }
-
-  getUserPersona(platform: string, selfId: string, userId: string) {
-    return this.ctx.chatluna_group_analysis_persona.getUserPersona(platform, selfId, userId)
-  }
-
-  executeUserPersonaAnalysis(session: Session, userId: string, force = false) {
-    return this.ctx.chatluna_group_analysis_persona.executeUserPersonaAnalysis(session, userId, force)
   }
 
   async executeGroupAnalysis(
@@ -59,39 +47,50 @@ export class AnalysisService extends Service {
     const send = (content: string | h) => bot.sendMessage(targetChannel, content, guildId)
 
     try {
-      const cacheKey = buildGroupAnalysisCacheKey(selfId, target, days)
-      const cached = this.cache.get(cacheKey)
-      let result: GroupAnalysisResult
-
-      if (!force && cached && !isCacheExpired(cached.analyzedAt, this.config.groupAnalysisCacheMinutes * 60 * 1000)) {
-        result = cached.result
-      } else {
-        await send(`开始分析群聊近 ${days} 天的活动，请稍候...`)
-        const messages = await this.getGroupHistory(
-          selfId,
-          target,
-          getStartTimeByDays(days, this.config.useCalendarDayWindow),
-          new Date()
-        )
-        if (messages.length < this.config.minMessages) {
-          await send(`消息数量（${messages.length}/${this.config.minMessages}）不足，无法进行有效分析。`)
-          return
-        }
-
-        result = await this.analyzeGroupMessages(messages, selfId, target)
-        if (this.cache.size >= 100) {
-          const oldest = this.cache.keys().next().value
-          if (oldest) this.cache.delete(oldest)
-        }
-        this.cache.set(cacheKey, { result, analyzedAt: new Date() })
-      }
-
+      const result = await this.analyzeGroup(selfId, target, days, force, (text) => send(text))
+      if (!result) return
       await send(await this.createReportMessage(result, outputFormat || this.config.outputFormat))
+      return result
     } catch (error) {
       this.ctx.logger.error(`为群组 ${target.guildId || target.channelId} 执行分析失败:`, error)
       const reason = error instanceof Error ? error.message : '未知错误。'
       await send(`分析失败: ${reason}。请检查网络连接和 LLM 配置，或联系管理员。`)
     }
+  }
+
+  /** Returns the cached result when fresh; `notify` receives progress and the not-enough-messages notice. */
+  async analyzeGroup(
+    selfId: string,
+    target: AnalysisTarget,
+    days: number,
+    force = false,
+    notify: (text: string) => Promise<unknown> = async () => {}
+  ): Promise<GroupAnalysisResult | undefined> {
+    const cacheKey = buildGroupAnalysisCacheKey(selfId, target, days)
+    const cached = this.cache.get(cacheKey)
+    if (!force && cached && !isCacheExpired(cached.analyzedAt, this.config.groupAnalysisCacheMinutes * 60 * 1000)) {
+      return cached.result
+    }
+
+    await notify(`开始分析群聊近 ${days} 天的活动，请稍候...`)
+    const messages = await this.getGroupHistory(
+      selfId,
+      target,
+      getStartTimeByDays(days, this.config.useCalendarDayWindow),
+      new Date()
+    )
+    if (messages.length < this.config.minMessages) {
+      await notify(`消息数量（${messages.length}/${this.config.minMessages}）不足，无法进行有效分析。`)
+      return
+    }
+
+    const result = await this.analyzeGroupMessages(messages, selfId, target)
+    if (this.cache.size >= 100) {
+      const oldest = this.cache.keys().next().value
+      if (oldest) this.cache.delete(oldest)
+    }
+    this.cache.set(cacheKey, { result, analyzedAt: new Date() })
+    return result
   }
 
   async executeGroupQuery(
@@ -181,7 +180,16 @@ export class AnalysisService extends Service {
       await Promise.allSettled(
         groups.slice(index, index + 3).map(async (group) => {
           try {
-            await this.executeGroupAnalysis(group.selfId, group, this.config.cronAnalysisDays)
+            const days = this.config.cronAnalysisDays
+            const result = await this.executeGroupAnalysis(group.selfId, group, days)
+            if (result) {
+              await this.ctx.parallel('chatluna-group-analysis/auto-analysis', {
+                selfId: group.selfId,
+                target: group,
+                days,
+                result
+              })
+            }
           } catch (error) {
             this.ctx.logger.error(`群 ${group.guildId || group.channelId} 自动分析失败:`, error)
           }
@@ -299,19 +307,32 @@ export class AnalysisService extends Service {
   }
 
   private async createReportMessage(result: GroupAnalysisResult, format: 'image' | 'pdf' | 'text'): Promise<h> {
-    if (format === 'text') return h.text(generateTextReport(result))
-    if (format === 'pdf') {
-      const pdf = await this.ctx.chatluna_group_analysis_renderer.renderGroupAnalysisToPdf(result)
-      return pdf ? h.file(pdf, 'application/pdf') : h.text('PDF 渲染失败，请检查日志。')
-    }
+    const renderer = this.ctx.get('chatluna_group_analysis_renderer')
+    if (format === 'text' || !renderer) return h.text(generateTextReport(result))
 
-    const image = await this.ctx.chatluna_group_analysis_renderer.renderGroupAnalysis(result, this.config)
-    return typeof image === 'string' ? h.text(image) : h.image(image, 'image/png')
+    try {
+      if (format === 'pdf') return h.file(await renderer.renderGroupAnalysisToPdf(result), 'application/pdf')
+      return h.image(await renderer.renderGroupAnalysis(result), 'image/png')
+    } catch (error) {
+      this.ctx.logger.error('渲染群分析报告失败，改为发送文本报告:', error)
+      return h.text(generateTextReport(result))
+    }
   }
+}
+
+export interface AutoAnalysisEvent {
+  selfId: string
+  target: AnalysisTarget
+  days: number
+  result: GroupAnalysisResult
 }
 
 declare module 'cordis' {
   interface Context {
     chatluna_group_analysis: AnalysisService
+  }
+
+  interface Events {
+    'chatluna-group-analysis/auto-analysis'(event: AutoAnalysisEvent): Promise<void>
   }
 }

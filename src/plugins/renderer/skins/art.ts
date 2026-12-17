@@ -1,13 +1,13 @@
 import { getAvatarUrl, SkinRenderer } from './types'
-import { GroupAnalysisResult, UserStats } from '../types'
+import { GroupAnalysisResult, UserStats } from '../../../types'
 
 /**
- * Material Design 3 (MD3) skin renderer
- * This is the default skin with a clean, modern Material Design aesthetic
+ * Art Style Skin Renderer
+ * A minimal, high-end, artistic line style skin
  */
-export class Md3SkinRenderer implements SkinRenderer {
-  readonly id = 'md3'
-  readonly name = 'Material Design 3'
+export class ArtSkinRenderer implements SkinRenderer {
+  readonly id = 'art'
+  readonly name = 'Art Style'
   readonly containerSelector = '.container'
 
   formatUserStats(userStats: UserStats[]): string {
@@ -23,10 +23,10 @@ export class Md3SkinRenderer implements SkinRenderer {
         <div class="user-details">
           <div class="nickname">${user.nickname}</div>
           <div class="stats-grid">
-            <span>发言数: <strong>${user.messageCount}</strong></span>
+            <span>发言: <strong>${user.messageCount}</strong></span>
             <span>字数: <strong>${user.charCount}</strong></span>
-            <span>回复率: <strong>${(user.replyRatio * 100).toFixed(0)}%</strong></span>
-            <span>夜猫子: <strong>${(user.nightRatio * 100).toFixed(0)}%</strong></span>
+            <span>回复: <strong>${(user.replyRatio * 100).toFixed(0)}%</strong></span>
+            <span>夜猫: <strong>${(user.nightRatio * 100).toFixed(0)}%</strong></span>
           </div>
         </div>
       </div>
@@ -44,10 +44,10 @@ export class Md3SkinRenderer implements SkinRenderer {
       .map(
         (quote) => `
       <div class="quote-card">
-        <div class="quote-content">"${quote.content}"</div>
+        <div class="quote-content">${quote.content}</div>
         <div class="quote-footer">
-          <span class="quote-sender">— ${quote.sender}</span>
-          <p class="quote-reason"><strong>逆天理由:</strong> ${quote.reason}</p>
+          <div class="quote-sender">— ${quote.sender}</div>
+          <div class="quote-reason">${quote.reason}</div>
         </div>
       </div>
     `
@@ -86,7 +86,7 @@ export class Md3SkinRenderer implements SkinRenderer {
         (topic) => `
          <div class="topic-card">
            <div class="topic-title">${topic.topic}</div>
-           <div class="topic-contributors">主要参与者: ${topic.contributors.join(', ')}</div>
+           <div class="topic-contributors">CONTRIBUTORS: ${topic.contributors.join(', ')}</div>
            <p class="topic-detail">${topic.detail}</p>
          </div>
        `
@@ -99,17 +99,16 @@ export class Md3SkinRenderer implements SkinRenderer {
     const maxCount = values.length > 0 ? Math.max(...values) : 0
     const chartBars: string[] = []
 
-    // The container `.activity-bar` is 180px tall.
-    // The label at the bottom is approx 20px.
-    // The count at the top is approx 15px.
-    // Max available height for the bar is 180 - 20 - 15 = 145px.
-    const maxBarHeight = 145
+    // The container `.activity-bar` is effective 180px tall (200px - 20px padding).
+    // Label approx 20px, Count approx 20px.
+    // Max bar height approx 140px to be safe.
+    const maxBarHeight = 140
 
     for (let i = 0; i < 24; i++) {
       const count = activeHours[i] || 0
       let barHeight = maxCount > 0 ? (count / maxCount) * maxBarHeight : 0
-      if (count > 0 && barHeight < 3) {
-        barHeight = 3 // 最小可见高度
+      if (count > 0 && barHeight < 2) {
+        barHeight = 2 // Min visible height
       }
 
       const percentage = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0
@@ -117,7 +116,7 @@ export class Md3SkinRenderer implements SkinRenderer {
       const barStyle = barHeight > 0 ? `style="height: ${barHeight}px !important;"` : `style="height: 0px !important;"`
 
       chartBars.push(`
-                <div class="activity-bar" title="${i}:00 - ${count} 条消息 (${percentage}%)">
+                <div class="activity-bar" title="${i}:00 - ${count} messages (${percentage}%)">
                     <div class="activity-bar-count">${count > 0 ? count : ''}</div>
                     <div class="activity-bar-bar" ${barStyle}></div>
                     <span class="activity-bar-label">${String(i).padStart(2, '0')}</span>
@@ -131,7 +130,7 @@ export class Md3SkinRenderer implements SkinRenderer {
                     ${chartBars.join('')}
                 </div>
                 <div class="chart-legend">
-                    <span class="legend-text">24小时活跃度分布 (峰值: ${maxCount} 条消息)</span>
+                    24H ACTIVITY DISTRIBUTION (PEAK: ${maxCount})
                 </div>
             </div>
         `

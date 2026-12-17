@@ -4,9 +4,9 @@ import type {} from '@cordisjs/plugin-loader'
 import { promises as fs } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { Config } from '../config'
-import { GroupAnalysisResult, UserPersonaProfile } from '../types'
-import { skinRegistry, type SkinRenderer } from '../skins'
+import { Config } from '../../config'
+import { GroupAnalysisResult, UserPersonaProfile } from '../../types'
+import { skinRegistry, type SkinRenderer } from './skins'
 
 type Page = Awaited<ReturnType<Context['puppeteer']['page']>>
 
@@ -34,49 +34,30 @@ export class RendererService extends Service {
     )
   }
 
-  async renderGroupAnalysis(data: GroupAnalysisResult, config: Config): Promise<Buffer | string> {
-    try {
-      const renderer = skinRegistry.resolve(config.skin)
-      const values = await this.createGroupValues(data, this.getTheme(config.theme), renderer)
-      return await this.renderPage(renderer.id, 'template_group.html', values, async (page) => {
-        const element = await page.$(renderer.containerSelector)
-        if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${renderer.containerSelector} 元素。`)
-        return Buffer.from(await element.screenshot({}))
-      })
-    } catch (error) {
-      this.ctx.logger.error('渲染报告图片时发生错误:', error)
-      return error instanceof Error ? `图片渲染失败: ${error.message}` : '图片渲染失败，发生未知错误。'
-    }
+  async renderGroupAnalysis(data: GroupAnalysisResult): Promise<Buffer> {
+    const renderer = skinRegistry.resolve(this.config.skin)
+    const values = await this.createGroupValues(data, this.getTheme(this.config.theme), renderer)
+    return this.renderPage(renderer.id, 'template_group.html', values, (page) =>
+      this.screenshot(page, renderer.containerSelector)
+    )
   }
 
-  async renderUserPersona(
-    data: UserPersonaProfile,
-    username: string,
-    avatar: string,
-    config: Config
-  ): Promise<Buffer | string> {
-    try {
-      const renderer = skinRegistry.resolve(config.skin)
-      const values = {
-        avatar: await this.imageToBase64(avatar || FALLBACK_AVATAR),
-        username,
-        analysisDate: data.analysisDate || '暂无记录',
-        summary: data.summary || '暂无摘要',
-        keyTraits: renderer.formatTags(data.keyTraits),
-        interests: renderer.formatTags(data.interests),
-        communicationStyle: data.communicationStyle || '暂无记录',
-        evidence: renderer.formatEvidence(data.evidence),
-        theme: this.getTheme(config.theme)
-      }
-      return await this.renderPage(renderer.id, 'template_user.html', values, async (page) => {
-        const element = await page.$(renderer.containerSelector)
-        if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${renderer.containerSelector} 元素。`)
-        return Buffer.from(await element.screenshot())
-      })
-    } catch (error) {
-      this.ctx.logger.error('渲染用户画像图片时发生错误:', error)
-      return error instanceof Error ? `图片渲染失败: ${error.message}` : '图片渲染失败，发生未知错误。'
+  async renderUserPersona(data: UserPersonaProfile, username: string, avatar: string | undefined): Promise<Buffer> {
+    const renderer = skinRegistry.resolve(this.config.skin)
+    const values = {
+      avatar: await this.imageToBase64(avatar || FALLBACK_AVATAR),
+      username,
+      analysisDate: data.analysisDate || '暂无记录',
+      summary: data.summary || '暂无摘要',
+      keyTraits: renderer.formatTags(data.keyTraits),
+      interests: renderer.formatTags(data.interests),
+      communicationStyle: data.communicationStyle || '暂无记录',
+      evidence: renderer.formatEvidence(data.evidence),
+      theme: this.getTheme(this.config.theme)
     }
+    return this.renderPage(renderer.id, 'template_user.html', values, (page) =>
+      this.screenshot(page, renderer.containerSelector)
+    )
   }
 
   async [Service.init]() {
@@ -158,6 +139,12 @@ export class RendererService extends Service {
     } finally {
       await Promise.allSettled([page ? page.close() : Promise.resolve(), fs.unlink(output)])
     }
+  }
+
+  private async screenshot(page: Page, selector: string) {
+    const element = await page.$(selector)
+    if (!element) throw new Error(`无法在渲染的 HTML 中找到 ${selector} 元素。`)
+    return Buffer.from(await element.screenshot())
   }
 
   private getTheme(theme: Config['theme']) {

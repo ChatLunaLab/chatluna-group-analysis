@@ -5,26 +5,23 @@ import type {} from '@cordisjs/plugin-database'
 import { dump as yamlDump, load as yamlLoad } from 'js-yaml'
 import type { GuildMember } from '@satorijs/protocol'
 import type { OneBotBot } from 'koishi-plugin-adapter-onebot'
-import { Config } from '../config'
-import { PersonaCache, PersonaRecord, StoredMessage, UserPersonaProfile } from '../types'
+import type {} from '../renderer/service'
+import { Config } from '../../config'
+import { PersonaCache, PersonaRecord, StoredMessage, UserPersonaProfile } from '../../types'
 import {
   buildPersonaRecordId,
   formatMessagesForPersona,
   formatPersonaForPrompt,
+  formatPersonaText,
   getAvatarUrl,
   mergePersona,
   MessageScope,
   shouldListenToMessage
-} from '../utils'
-import { getStartTimeByDays, isCacheExpired } from '../utils/time'
+} from '../../utils'
+import { getStartTimeByDays, isCacheExpired } from '../../utils/time'
 
 export class PersonaService extends Service {
-  static readonly inject = [
-    'database',
-    'chatluna_group_analysis_message',
-    'chatluna_group_analysis_llm',
-    'chatluna_group_analysis_renderer'
-  ]
+  static readonly inject = ['database', 'chatluna_group_analysis_message', 'chatluna_group_analysis_llm']
 
   private cache = new Map<string, PersonaCache>()
   private cacheLoads = new Map<string, Promise<PersonaCache>>()
@@ -50,7 +47,7 @@ export class PersonaService extends Service {
       { primary: 'id' }
     )
 
-    if (!config.enablePersona || !config.personaAnalysisMessageInterval) return
+    if (!config.personaAnalysisMessageInterval) return
     ctx.chatluna_group_analysis_message.onUserMessage(async (session) => {
       const allowed = shouldListenToMessage(session, config.listenerGroups, config.enableAllGroupsByDefault)
       if (allowed) await this.handleIncomingMessage(session)
@@ -58,7 +55,6 @@ export class PersonaService extends Service {
   }
 
   async getUserPersona(platform: string, selfId: string, userId: string) {
-    if (!this.config.enablePersona) return null
     const id = buildPersonaRecordId(platform, selfId, userId)
     const cache = await this.ensureCache(id, {
       platform,
@@ -71,10 +67,6 @@ export class PersonaService extends Service {
   }
 
   async executeUserPersonaAnalysis(session: Session, userId: string, force = false) {
-    if (!this.config.enablePersona) {
-      await session.send('用户画像功能已关闭。')
-      return
-    }
     await session.send('正在查询用户画像数据，请稍候...')
 
     try {
@@ -129,18 +121,24 @@ export class PersonaService extends Service {
       profile.analysisDate = cache.record.lastAnalysisAt
         ? cache.record.lastAnalysisAt.toLocaleString()
         : new Date().toLocaleString()
-      const image = await this.ctx.chatluna_group_analysis_renderer.renderUserPersona(
-        profile,
-        displayName,
-        avatar,
-        this.config
-      )
-      await session.send(typeof image === 'string' ? h.text(image) : h.image(image, 'image/png'))
+      await session.send(await this.createPersonaMessage(profile, displayName, avatar))
     } catch (error) {
       this.ctx.logger.error(`为用户 ${userId} 执行画像分析时发生错误:`, error)
       const reason = error instanceof Error ? error.message : '未知错误。'
       await session.send(`分析失败: ${reason}。请检查服务状态或联系管理员。`)
     }
+  }
+
+  private async createPersonaMessage(profile: UserPersonaProfile, username: string, avatar: string | undefined) {
+    const renderer = this.ctx.get('chatluna_group_analysis_renderer')
+    if (renderer) {
+      try {
+        return h.image(await renderer.renderUserPersona(profile, username, avatar), 'image/png')
+      } catch (error) {
+        this.ctx.logger.error('渲染用户画像失败，改为发送文本画像:', error)
+      }
+    }
+    return h.text(formatPersonaText(profile, username))
   }
 
   private async handleIncomingMessage(session: Session) {

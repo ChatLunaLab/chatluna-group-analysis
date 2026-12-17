@@ -2,8 +2,6 @@ import { Context } from 'cordis'
 import { AnalysisService } from './service/analysis'
 import { LLMService } from './service/llm'
 import { MessageService } from './service/message'
-import { PersonaService } from './service/persona'
-import { RendererService } from './service/renderer'
 import { Config as GroupAnalysisConfig } from './config'
 import { plugin } from './plugin'
 import { cron } from './utils/cron'
@@ -14,8 +12,6 @@ export * from './service/message'
 export function apply(ctx: Context, config: GroupAnalysisConfig) {
   ctx.plugin(MessageService, config)
   ctx.plugin(LLMService, config)
-  ctx.plugin(RendererService, config)
-  ctx.plugin(PersonaService, config)
   ctx.plugin(AnalysisService, config)
 
   plugin(ctx, config)

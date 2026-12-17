@@ -1,5 +1,5 @@
 import { getAvatarUrl, SkinRenderer } from './types'
-import { GroupAnalysisResult, UserStats } from '../types'
+import { GroupAnalysisResult, UserStats } from '../../../types'
 
 /**
  * Anime skin renderer with a soft pastel keepsake aesthetic.

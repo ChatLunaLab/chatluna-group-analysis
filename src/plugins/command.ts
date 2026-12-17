@@ -149,39 +149,4 @@ export function apply(ctx: Context, config: Config) {
       const status = enabled ? '已启用' : '未启用'
       return `当前群 ${await getGuildName(session)} (${session.event.guild.id}) 分析功能状态: ${status}`
     })
-
-  if (config.enablePersona) {
-    ctx
-      .command('用户画像 [user:user]', '查看指定用户的画像')
-      .alias('group-analysis.persona')
-      .alias('群分析.用户画像')
-      .usage(
-        '使用方法：/群分析.用户画像 @用户 或 /群分析.用户画像 <用户ID> 或 /群分析.用户画像。不带参数时查看当前用户。查看其他用户需要为 bot 管理员。'
-      )
-      .option('force', '-f 是否强制更新用户画像')
-      .action(async ({ session, options }, user) => {
-        if (session.isDirect) return '请在群聊中使用此命令。'
-        if (!checkGroup(session)) return '本群未启用群分析功能，请使用 群分析.启用 来启用本群的群分析功能。'
-
-        let userId = session.userId
-        if (user) {
-          const parts = user.split(':')
-          userId = parts[1] || parts[0]
-        }
-        if (!userId) return '无法获取目标用户信息。'
-
-        if (userId !== session.userId && !(await ctx.permissions.test('authority:3', session))) {
-          await session.send('你没有权限查看其他用户的画像。当前需要的权限为 3 级。将转为查看自己的画像。')
-          userId = session.userId
-        }
-        if (config.personaUserFilter.includes(userId)) return '该用户已被设置为禁止分析用户画像。'
-
-        try {
-          await ctx.chatluna_group_analysis.executeUserPersonaAnalysis(session, userId, !!options.force)
-        } catch (error) {
-          ctx.logger.error(`执行用户画像分析时发生未捕获的错误 (用户: ${userId}):`, error)
-          return '用户画像分析执行失败，请检查日志。'
-        }
-      })
-  }
 }

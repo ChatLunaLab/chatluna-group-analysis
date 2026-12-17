@@ -62,3 +62,22 @@ function preferArray(primary?: string[] | null, fallback?: string[] | null) {
   if (values.length) return values
   return fallback ? fallback.filter(Boolean) : []
 }
+
+export function formatPersonaText(profile: UserPersonaProfile, username: string) {
+  const sections = [`# User Profile: ${username}`, '']
+
+  if (profile.summary) sections.push('## Summary', profile.summary, '')
+  if (profile.keyTraits.length) {
+    sections.push('## Key Traits', ...profile.keyTraits.map((trait) => `- ${trait}`), '')
+  }
+  if (profile.interests.length) {
+    sections.push('## Interests', ...profile.interests.map((interest) => `- ${interest}`), '')
+  }
+  if (profile.communicationStyle) {
+    sections.push('## Communication Style', profile.communicationStyle, '')
+  }
+  if (profile.evidence.length) {
+    sections.push('## Evidence', ...profile.evidence.map((item) => `- ${item}`))
+  }
+  return sections.join('\n')
+}

@@ -72,9 +72,13 @@
     "yakumo-tsc": "^3.0.1"
   },
   "peerDependencies": {
-    "chatluna": "^2.0.0-alpha.0",
     "chatluna-plugin-puppeteer": "^0.1.0",
     "cordis": "^4.0.0-rc.12"
+  },
+  "peerDependenciesMeta": {
+    "chatluna-plugin-puppeteer": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=24.0.0"
@@ -92,8 +96,8 @@
   },
   "cordis": {
     "description": {
-      "zh": "ChatLuna AI 群分析插件。支持群话题分析、用户画像及历史消息工具。",
-      "en": "Group chat analysis, user personas, and historical message tools for ChatLuna."
+      "zh": "ChatLuna AI 群分析插件。支持群话题分析、用户画像、群漫画及历史消息工具。",
+      "en": "Group chat analysis, user personas, group comics, and historical message tools for ChatLuna."
     }
   }
 }
