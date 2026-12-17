@@ -1,8 +1,9 @@
 import { Context, Service } from 'cordis'
 import { load } from 'js-yaml'
 import { Schema, withoutDefault } from '@chatluna/schema'
-import { ModelError } from '@chatluna/ai'
+import { type ChatBlock, ModelError, NoModelError } from '@chatluna/ai'
 import type {} from '@chatluna/core'
+import type {} from '@chatluna/ai-runtime'
 import type {} from '@chatluna/ai-runtime/ops'
 import { Config } from '../config'
 import {
@@ -28,7 +29,7 @@ const topicSchema = yamlObject({
 
 const userTitleSchema = yamlObject({
   name: Schema.string(),
-  id: Schema.number(),
+  id: Schema.union([Schema.string(), Schema.number()]),
   title: Schema.string(),
   mbti: Schema.string(),
   reason: Schema.string()
@@ -200,11 +201,23 @@ export class LLMService extends Service {
     return this.invoke(prompt, '群分析对话回复', this.config.model)
   }
 
-  private async invoke(prompt: string, taskName: string, modelName = this.config.model) {
+  async supportsVision(modelName = this.config.model): Promise<boolean> {
+    try {
+      const bound = await this.ctx.ai.chat(modelName).bind()
+      return Boolean(bound.caps.image)
+    } catch (error) {
+      if (error instanceof NoModelError || ModelError.is(error, 'NO_MODEL')) return false
+      this.ctx.logger.warn(`检测模型 ${modelName} 视觉能力失败，将按纯文本模式处理:`, error)
+      return false
+    }
+  }
+
+  private async invoke(prompt: string | ChatBlock[], taskName: string, modelName = this.config.model) {
     this.ctx.logger.info(`正在调用 ChatLuna 模型进行 ${taskName}...`)
+    const content: ChatBlock[] = typeof prompt === 'string' ? [{ type: 'text', text: prompt }] : prompt
     const run = this.ctx.chatluna.chat({
       model: modelName,
-      messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+      messages: [{ role: 'user', content }],
       temperature: this.config.temperature,
       purpose: 'group-analysis',
       cache: false
@@ -230,19 +243,25 @@ export class LLMService extends Service {
 
   async callYaml<S, T>(
     schema: Schema<S, T>,
-    prompt: string,
+    prompt: string | ChatBlock[],
     taskName: string,
     modelName = this.config.model
   ): Promise<T | null> {
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const content = await this.invoke(prompt, taskName, modelName)
-      if (content === null) return null
-
       try {
+        const content = await this.invoke(prompt, taskName, modelName)
+        if (content === null) return null
+
         const match = content.match(/```ya?ml\s*([\s\S]*?)\s*```/)
         if (!match) throw new Error('未找到 YAML 响应。')
         return schema.parse(load(match[1]))
       } catch (error) {
+        if (ModelError.is(error)) {
+          const canRetry = attempt < 3 && (error.retryable || error.code === 'PROTOCOL')
+          if (!canRetry) throw error
+          this.ctx.logger.warn(`调用 ${taskName} 遇到临时错误，正在重试（${attempt}/3）:`, error)
+          continue
+        }
         this.ctx.logger.warn(`解析 ${taskName} 的 YAML 响应失败（第 ${attempt}/3 次）。`, error)
         if (attempt === 3) throw error
       }

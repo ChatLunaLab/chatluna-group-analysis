@@ -74,7 +74,7 @@ export class ScrapbookSkinRenderer implements SkinRenderer {
             <div class="card-tape"></div>
             <div class="user-header">
                 <div class="u-avatar">
-                    <img src="${getAvatarUrl(title.id)}" alt="头像" style="width: 100%; height: 100%; object-fit: cover;">
+                    <img src="${title.avatar || getAvatarUrl(title.id)}" alt="头像" style="width: 100%; height: 100%; object-fit: cover;">
                 </div>
                 <div class="u-info">
                     <div class="u-name">${title.name}</div>

@@ -19,7 +19,7 @@ export class ArtSkinRenderer implements SkinRenderer {
       .map(
         (user) => `
       <div class="user-stat-card">
-        <img src="${getAvatarUrl(user.userId)}" alt="avatar" class="avatar">
+        <img src="${user.avatar || getAvatarUrl(user.userId)}" alt="avatar" class="avatar">
         <div class="user-details">
           <div class="nickname">${user.nickname}</div>
           <div class="stats-grid">
@@ -64,7 +64,7 @@ export class ArtSkinRenderer implements SkinRenderer {
       .map(
         (title) => `
       <div class="title-card">
-        <img src="${getAvatarUrl(title.id)}" alt="avatar" class="avatar">
+        <img src="${title.avatar || getAvatarUrl(title.id)}" alt="avatar" class="avatar">
         <div class="title-details">
           <div class="nickname">${title.name}</div>
           <div class="title-badge">${title.mbti && title.mbti !== 'N/A' ? `${title.title} | ${title.mbti}` : title.title}</div>

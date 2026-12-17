@@ -84,12 +84,14 @@ export class AnalysisService extends Service {
       return
     }
 
-    const result = await this.analyzeGroupMessages(messages, selfId, target)
-    if (this.cache.size >= 100) {
-      const oldest = this.cache.keys().next().value
-      if (oldest) this.cache.delete(oldest)
+    const { result, partialFailure } = await this.runGroupAnalysis(messages, selfId, target)
+    if (!partialFailure) {
+      if (this.cache.size >= 100) {
+        const oldest = this.cache.keys().next().value
+        if (oldest) this.cache.delete(oldest)
+      }
+      this.cache.set(cacheKey, { result, analyzedAt: new Date() })
     }
-    this.cache.set(cacheKey, { result, analyzedAt: new Date() })
     return result
   }
 
@@ -204,6 +206,15 @@ export class AnalysisService extends Service {
     target: AnalysisTarget,
     context: AnalysisPromptContext = {}
   ): Promise<GroupAnalysisResult> {
+    return (await this.runGroupAnalysis(messages, selfId, target, context)).result
+  }
+
+  private async runGroupAnalysis(
+    messages: StoredMessage[],
+    selfId: string,
+    target: AnalysisTarget,
+    context: AnalysisPromptContext = {}
+  ): Promise<{ result: GroupAnalysisResult; partialFailure: boolean }> {
     const { userStats, totalChars, totalEmojiCount, allMessagesText } = calculateBasicStats(messages)
     const messagesText = allMessagesText.join('\n')
     const users = Object.values(userStats)
@@ -224,7 +235,13 @@ export class AnalysisService extends Service {
     if (errors.length === llmResults.length) throw errors[0]
     const [topicsResult, titlesResult, quotesResult] = results
     const topics = topicsResult.status === 'fulfilled' ? topicsResult.value : []
-    const userTitles = titlesResult.status === 'fulfilled' ? titlesResult.value : []
+    const rawUserTitles = titlesResult.status === 'fulfilled' ? titlesResult.value : []
+    const userById = new Map(users.map((user) => [user.userId, user]))
+    const userByName = new Map(users.map((user) => [user.nickname, user]))
+    const userTitles = rawUserTitles.map((title) => {
+      const matched = userById.get(String(title.id)) || userByName.get(title.name)
+      return matched && matched.avatar && !title.avatar ? { ...title, avatar: matched.avatar } : title
+    })
     const goldenQuotes = quotesResult.status === 'fulfilled' ? quotesResult.value : []
 
     const sortedUsers = users.sort((a, b) => b.messageCount - a.messageCount)
@@ -243,19 +260,22 @@ export class AnalysisService extends Service {
     }
 
     return {
-      totalMessages: messages.length,
-      totalChars,
-      totalParticipants: users.length,
-      emojiCount: totalEmojiCount,
-      mostActiveUser: sortedUsers[0] || null,
-      mostActivePeriod,
-      userStats: sortedUsers.slice(0, this.config.maxUsersInReport),
-      topics,
-      userTitles,
-      goldenQuotes,
-      activeHoursData: activeHours,
-      analysisDate: new Date().toLocaleDateString('zh-CN'),
-      groupName: await this.resolveGroupName(selfId, target)
+      partialFailure: errors.length > 0,
+      result: {
+        totalMessages: messages.length,
+        totalChars,
+        totalParticipants: users.length,
+        emojiCount: totalEmojiCount,
+        mostActiveUser: sortedUsers[0] || null,
+        mostActivePeriod,
+        userStats: sortedUsers.slice(0, this.config.maxUsersInReport),
+        topics,
+        userTitles,
+        goldenQuotes,
+        activeHoursData: activeHours,
+        analysisDate: new Date().toLocaleDateString('zh-CN'),
+        groupName: await this.resolveGroupName(selfId, target)
+      }
     }
   }
 

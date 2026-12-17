@@ -383,9 +383,12 @@ export const Config: Schema<Config> = Schema.intersect([
       .default(
         `你是一名擅长群聊梗漫的漫画编剧兼分镜师。请根据下面的群聊分析结果，创作一则 {panels} 格漫画的分镜。
 
+本篇漫画话题要求：
+{focusTopic}
+
 创作要求：
-1. 从话题、金句和群友称号里挑出最有梗、最有画面感的内容，每格只表现一个情节；整体要有起承转合，最后一格必须是反转或笑点。
-2. 出场角色只能从「出场群友」里选，角色名直接使用群友昵称。每个角色要在 characters 里写清外观：发型、发色、服装、标志性道具或表情，并结合其称号或聊天特点做夸张设定。不要创造与群友无关的角色。
+1. 必须紧扣上面的「本篇漫画话题要求」展开剧情，每格只表现一个情节；整体要有起承转合，最后一格必须是反转或笑点。
+2. 出场角色只能从「出场群友」里选，角色名直接使用群友昵称，不要创造与群友无关的角色。{avatarGuidance}
 3. characters 里每个角色都要带上对应的 userId（出场群友列表括号中的 ID），用于匹配头像参考图。
 4. scene 用英文描述画面：谁在做什么动作、表情、镜头远近、背景。只写画面，不要在 scene 里写台词或任何需要画出来的文字，也不要出现 QQ 号、ID。
 5. speech 是该格的气泡台词，使用中文，每格最多一句，不超过 15 个字，可以化用金句原文；speaker 填说话的角色名。没有台词时留空。
@@ -413,7 +416,8 @@ title: "漫画标题"
 characters:
   - name: "群友昵称"
     userId: "群友 ID"
-    look: "English appearance description: hairstyle, hair color, outfit, signature props"
+    avatarIsCharacter: true
+    look: "English props/vibe or appearance description"
 panels:
   - scene: "English scene description: action, expression, camera, background"
     speaker: "说话的角色名"

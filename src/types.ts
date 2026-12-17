@@ -44,7 +44,7 @@ export interface SummaryTopic {
 
 export interface UserTitle {
   name: string
-  id: number
+  id: string | number
   title: string
   mbti: string
   reason: string

@@ -20,7 +20,7 @@ export class AnimeSkinRenderer implements SkinRenderer {
         (user, index) => `
           <div class="char-box user-stat-card">
             <span class="char-rank">第 ${index + 1} 名</span>
-            <img src="${getAvatarUrl(user.userId)}" alt="${user.nickname} 的头像" class="char-avatar">
+            <img src="${user.avatar || getAvatarUrl(user.userId)}" alt="${user.nickname} 的头像" class="char-avatar">
             <div class="char-content">
               <div class="char-name">${user.nickname}</div>
               <div class="char-detail">
@@ -66,7 +66,7 @@ export class AnimeSkinRenderer implements SkinRenderer {
       .map(
         (title) => `
           <div class="char-box title-card">
-            <img src="${getAvatarUrl(title.id)}" alt="${title.name} 的头像" class="char-avatar">
+            <img src="${title.avatar || getAvatarUrl(title.id)}" alt="${title.name} 的头像" class="char-avatar">
             <div class="char-content">
               <div class="char-name">${title.name}</div>
               <div class="char-badges">
