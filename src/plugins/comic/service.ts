@@ -1,3 +1,6 @@
+import { promises as fs } from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import { Context, Service } from 'cordis'
 import h from '@satorijs/element'
 import { type ChatBlock, type ChatFileBlock, ModelError } from '@chatluna/ai'
@@ -8,9 +11,11 @@ import { Config } from '../../config'
 import { fillPrompt } from '../../service/llm'
 import { GroupAnalysisResult, SummaryTopic, UserStats } from '../../types'
 import { getAvatarUrl } from '../../utils'
+import { type ComicPanelLayout, type ComicTheme, comicThemeRegistry, resolveThemeReference } from './themes'
 
 export interface ComicOptions {
   topic?: string
+  theme?: string
   scopeKey?: string
 }
 
@@ -36,6 +41,7 @@ export interface ComicStoryboard {
 
 export interface ComicResult {
   storyboard: ComicStoryboard
+  theme: ComicTheme
   image?: ChatFileBlock
   error?: string
 }
@@ -84,7 +90,7 @@ const storyboardSchema = Schema.intersect([
   )
 ]).required()
 
-const LAYOUTS: Record<number, string> = {
+const GRID_LAYOUTS: Record<number, string> = {
   1: 'a single full-page panel',
   2: 'two panels stacked vertically',
   3: 'three horizontal panels stacked vertically',
@@ -92,19 +98,116 @@ const LAYOUTS: Record<number, string> = {
   6: 'a 2-column, 3-row grid of six panels, read left-to-right then top-to-bottom'
 }
 
+const VERTICAL_LAYOUTS: Record<number, string> = {
+  1: 'a single full-page portrait panel',
+  2: 'two wide horizontal panels stacked vertically in a tall portrait strip, read top-to-bottom',
+  3: 'three wide horizontal panels stacked vertically in a tall portrait strip, read top-to-bottom',
+  4: 'four wide horizontal panels stacked vertically in a classic 4-koma (yonkoma) single-column portrait strip, read top-to-bottom',
+  6: 'six horizontal panels stacked vertically in a tall portrait comic strip (or 2 columns of 3 stacked panels), read top-to-bottom'
+}
+
+const DYNAMIC_LAYOUTS: Record<number, string> = {
+  1: 'a single full-page portrait manga splash panel',
+  2: 'a dynamic vertical manga page with 2 varied-size panels stacked top-to-bottom',
+  3: 'a dynamic vertical manga page with 3 varied-size asymmetrical panels, read top-to-bottom',
+  4: 'a dynamic vertical manga page with 4 varied-size asymmetrical panels (a wide top establishing panel, two energetic side-by-side or slanted mid panels, and a dramatic bottom punchline panel), read top-to-bottom and left-to-right',
+  6: 'a dynamic vertical manga page with 6 varied-size asymmetrical panels mixing wide establishing shots, slanted reaction cuts, and close-ups, read top-to-bottom and left-to-right'
+}
+
+function resolvePanelLayout(count: number, style: ComicPanelLayout = 'grid'): string {
+  if (style === 'vertical') {
+    return VERTICAL_LAYOUTS[count] || `${count} wide horizontal panels stacked vertically in a tall portrait strip`
+  }
+  if (style === 'dynamic') {
+    return DYNAMIC_LAYOUTS[count] || `a dynamic vertical manga page with ${count} varied-size asymmetrical panels`
+  }
+  return GRID_LAYOUTS[count] || `${count} panels arranged in a clean grid`
+}
+
 export class ComicService extends Service {
   static readonly inject = ['chatluna', 'chatluna_group_analysis_llm']
 
   private lastTopicByScope = new Map<string, string>()
+  private lastThemeByScope = new Map<string, string>()
+  private baseDir: string
 
   constructor(
     ctx: Context,
     public config: Config
   ) {
     super(ctx, 'chatluna_group_analysis_comic')
+    this.baseDir = fileURLToPath(ctx.baseUrl)
+  }
+
+  resolveTheme(requested?: string, scopeKey?: string): ComicTheme {
+    const trimmed = requested?.trim()
+    const previous = scopeKey ? this.lastThemeByScope.get(scopeKey) : undefined
+    let theme: ComicTheme
+
+    if (trimmed) {
+      const lowered = trimmed.toLowerCase()
+      if (lowered === 'random' || lowered === '随机' || lowered === 'custom' || lowered === '自定义') {
+        theme = comicThemeRegistry.resolve(trimmed, {
+          customStyle: this.config.comicStyle,
+          customReference: this.config.comicStyleReference,
+          excludeId: previous
+        })
+      } else {
+        const matched = comicThemeRegistry.match(trimmed)
+        if (!matched) {
+          const available = comicThemeRegistry
+            .list()
+            .map((item) => `${item.id}(${item.name})`)
+            .join('、')
+          throw new Error(`未找到漫画主题「${trimmed}」，可用主题：${available}、random、custom`)
+        }
+        theme = matched
+      }
+    } else {
+      theme = comicThemeRegistry.resolve(this.config.comicTheme, {
+        customStyle: this.config.comicStyle,
+        customReference: this.config.comicStyleReference,
+        excludeId: previous
+      })
+    }
+
+    if (scopeKey) {
+      if (this.lastThemeByScope.size >= 200) {
+        const oldest = this.lastThemeByScope.keys().next().value
+        if (oldest) this.lastThemeByScope.delete(oldest)
+      }
+      this.lastThemeByScope.set(scopeKey, theme.id)
+    }
+    return theme
+  }
+
+  async loadThemeReference(theme: ComicTheme, options: { preview?: boolean } = {}): Promise<ChatFileBlock | undefined> {
+    const override = !options.preview && theme.id !== 'custom' ? this.config.comicStyleReference?.trim() : ''
+    const raw = override || theme.referenceImage
+    const builtin = !override && theme.id !== 'custom'
+    const source = resolveThemeReference(raw, { builtin, baseDir: this.baseDir })
+    if (!source) return undefined
+
+    if (source.type === 'url') {
+      return this.fetchImage(source.url, '风格参考图')
+    }
+
+    try {
+      const buffer = await fs.readFile(source.path)
+      if (!buffer.length) throw new Error('空图片文件')
+      return {
+        type: 'file',
+        mediaType: inferImageMediaType(source.path),
+        data: { type: 'data', data: buffer.toString('base64') }
+      }
+    } catch (error) {
+      this.ctx.logger.warn(`读取漫画主题「${theme.name}」参考图失败，将仅使用文字画风: ${source.path}`, error)
+      return undefined
+    }
   }
 
   async createComic(result: GroupAnalysisResult, platform: string, options: ComicOptions = {}): Promise<ComicResult> {
+    const theme = this.resolveTheme(options.theme, options.scopeKey)
     const selection = this.selectTopic(result, options)
     const roster = buildRoster(result.userStats, platform)
     const cast = pickCast(result, roster, selection, this.config.comicMaxCharacters)
@@ -119,14 +222,27 @@ export class ComicService extends Service {
       result,
       cast,
       selection,
+      theme,
       model,
       canSeeAvatars ? avatarCache : undefined
     )
     if (!storyboard.panels.length) throw new Error('分镜生成结果为空。')
 
-    const { references, skipped } = this.config.comicUseAvatars
-      ? await this.loadAvatars(storyboard, cast, roster, avatarCache)
-      : { references: [], skipped: [] }
+    const [{ references, skipped }, styleReference] = await Promise.all([
+      this.config.comicUseAvatars
+        ? this.loadAvatars(storyboard, cast, roster, avatarCache)
+        : Promise.resolve({ references: [] as Reference[], skipped: [] as string[] }),
+      this.config.comicUseThemeReference ? this.loadThemeReference(theme) : Promise.resolve(undefined)
+    ])
+
+    if (styleReference) {
+      this.ctx.logger.info(`群漫画主题「${theme.name}」(${theme.id}) 已加载风格参考图`)
+    } else if (
+      this.config.comicUseThemeReference &&
+      (theme.referenceImage || this.config.comicStyleReference?.trim())
+    ) {
+      this.ctx.logger.warn(`群漫画主题「${theme.name}」(${theme.id}) 未加载到风格参考图，将回退纯文字画风`)
+    }
 
     const skippedNote = skipped.length ? `（已跳过非人物头像: ${skipped.join('、')}）` : ''
     if (references.length) {
@@ -139,14 +255,17 @@ export class ComicService extends Service {
       )
     }
 
-    const prompt = buildDrawPrompt(storyboard, this.config, references)
-    if (this.config.debug) this.ctx.logger.debug(`群漫画画图提示词:\n${prompt}`)
+    const size = this.resolveSize(theme)
+    const prompt = buildDrawPrompt(storyboard, theme, references, !!styleReference)
+    if (this.config.debug) this.ctx.logger.debug(`群漫画画图提示词 (${size}):\n${prompt}`)
+
+    const images = [...(styleReference ? [styleReference] : []), ...references.map((reference) => reference.image)]
 
     try {
-      return { storyboard, image: await this.draw(prompt, references) }
+      return { storyboard, theme, image: await this.draw(prompt, images, size) }
     } catch (error) {
       this.ctx.logger.error('群漫画出图失败:', error)
-      return { storyboard, error: error instanceof Error ? error.message : String(error) }
+      return { storyboard, theme, error: error instanceof Error ? error.message : String(error) }
     }
   }
 
@@ -210,10 +329,12 @@ export class ComicService extends Service {
     result: GroupAnalysisResult,
     cast: CastMember[],
     selection: TopicSelection,
+    theme: ComicTheme,
     model: string,
     avatarCache?: Map<string, ChatFileBlock>
   ): Promise<ComicStoryboard> {
     const focusTopic = buildFocusTopicInstruction(selection)
+    const themeGuidance = theme.storyboardTone ? `本篇漫画视觉主题（${theme.name}）：\n${theme.storyboardTone}\n\n` : ''
     const visibleAvatars = avatarCache ? cast.filter((member) => avatarCache.has(member.userId)) : []
     const useAvatars = this.config.comicUseAvatars && cast.some((member) => member.avatar)
     const avatarGuidance = visibleAvatars.length
@@ -231,6 +352,7 @@ export class ComicService extends Service {
       panels: this.config.comicPanels,
       groupName: result.groupName,
       focusTopic,
+      themeGuidance,
       avatarGuidance,
       cast: cast.length ? cast.map((member) => `- ${member.name} (ID: ${member.userId})`).join('\n') : '（无）',
       topics: topicsList.length
@@ -244,6 +366,7 @@ export class ComicService extends Service {
         : '（无）'
     })
     if (!template.includes('{focusTopic}')) promptText += `\n\n本篇漫画话题要求：\n${focusTopic}`
+    if (!template.includes('{themeGuidance}') && themeGuidance) promptText += `\n\n${themeGuidance.trim()}`
     if (!template.includes('{avatarGuidance}') && useAvatars) promptText += `\n\n头像参考图要求：\n${avatarGuidance}`
 
     let prompt: string | ChatBlock[] = promptText
@@ -308,7 +431,7 @@ export class ComicService extends Service {
     }
   }
 
-  private async fetchImage(url: string): Promise<ChatFileBlock | undefined> {
+  private async fetchImage(url: string, label = '头像'): Promise<ChatFileBlock | undefined> {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
@@ -319,19 +442,26 @@ export class ComicService extends Service {
         return { type: 'file', mediaType, data: { type: 'data', data: buffer.toString('base64') } }
       } catch (error) {
         if (attempt >= 2) {
-          this.ctx.logger.warn(`下载头像失败，将不使用该参考图: ${url}`, error)
+          this.ctx.logger.warn(`下载${label}失败，将不使用该参考图: ${url}`, error)
         }
       }
     }
   }
 
-  private async draw(prompt: string, references: Reference[]): Promise<ChatFileBlock> {
-    const images = references.map((reference) => reference.image)
+  private resolveSize(theme: ComicTheme): string {
+    const configured = this.config.comicSize?.trim()
+    if (!configured || configured.toLowerCase() === 'auto') {
+      return theme.defaultSize || '1024x1024'
+    }
+    return configured
+  }
+
+  private async draw(prompt: string, images: ChatFileBlock[], size: string): Promise<ChatFileBlock> {
     for (let attempt = 1; ; attempt++) {
       try {
         const result = await this.ctx.chatluna.draw(prompt, {
           model: this.config.comicModel,
-          size: this.config.comicSize,
+          size,
           images: images.length ? images : undefined,
           timeout: { total: this.config.comicTimeout * 1000 }
         })
@@ -519,17 +649,32 @@ function annotateSceneWithRefs(scene: string, labels: { name: string; tag: strin
   return result
 }
 
-export function buildDrawPrompt(storyboard: ComicStoryboard, config: Config, references: Reference[]) {
+export function buildDrawPrompt(
+  storyboard: ComicStoryboard,
+  theme: ComicTheme,
+  references: Reference[],
+  hasStyleReference = false
+) {
   const count = storyboard.panels.length
-  const layout = LAYOUTS[count] || `${count} panels arranged in a clean grid`
+  const layout = resolvePanelLayout(count, theme.panelLayout)
+  const avatarOffset = hasStyleReference ? 1 : 0
   const lines = [
-    `A ${count}-panel comic page, ${layout}. Art style: ${config.comicStyle}.`,
+    `A ${count}-panel comic page, ${layout}. Art style: ${theme.artStyle}.`,
+    `Page & panel design: ${theme.layoutRules}`,
     `At the top, a title banner with the exact Chinese text "${storyboard.title}".`
   ]
 
+  if (hasStyleReference) {
+    lines.push(
+      "Reference image 1 = ART STYLE & LAYOUT REFERENCE ONLY. Strictly match Reference image 1's line weight, coloring technique, shading, paper/background texture, panel border styling, speech bubble shape, caption strip style, and overall color palette. STRICTLY DO NOT copy any character, face, hair, outfit, scene content, or text from Reference image 1."
+    )
+  }
+
   if (references.length) {
     lines.push(
-      `Reference avatars provided in exact order: ${references.map((ref, idx) => `Reference image ${idx + 1} = ${ref.name}`).join('; ')}.`
+      `Character reference avatars provided in exact order: ${references
+        .map((ref, idx) => `Reference image ${idx + 1 + avatarOffset} = ${ref.name}`)
+        .join('; ')}.`
     )
   }
 
@@ -537,22 +682,24 @@ export function buildDrawPrompt(storyboard: ComicStoryboard, config: Config, ref
 
   const characterTags = new Map<string, string>()
   const sceneLabels: { name: string; tag: string }[] = []
+  const styleRenderNote = hasStyleReference ? ", rendered in Reference image 1's art style" : ''
 
   for (const character of storyboard.characters) {
     const index = findReferenceIndex(character, references)
     if (index >= 0) {
-      const tag = `[Ref ${index + 1}]`
+      const refNum = index + 1 + avatarOffset
+      const tag = `[Ref ${refNum}]`
       characterTags.set(normalizeName(character.name), tag)
       sceneLabels.push({ name: character.name, tag })
       lines.push(
-        `- ${character.name} ${tag}: MUST faithfully reproduce Reference image ${index + 1} — keep their exact hair color, hairstyle, eye color, face, headwear/ears/hairclips, and outfit from Reference image ${index + 1}. Details/props: ${character.look}.`
+        `- ${character.name} ${tag}: MUST faithfully reproduce Reference image ${refNum} — keep their exact hair color, hairstyle, eye color, face, headwear/ears/hairclips, and outfit from Reference image ${refNum}${styleRenderNote}. Details/props: ${character.look}.`
       )
-    } else if (references.length) {
-      const tag = '[NO ref image]'
+    } else if (references.length || hasStyleReference) {
+      const tag = '[NO char ref]'
       characterTags.set(normalizeName(character.name), tag)
       sceneLabels.push({ name: character.name, tag })
       lines.push(
-        `- ${character.name} ${tag}: Draw ONLY from this text description — DO NOT copy or borrow hair, ears, headwear, or outfit from any Reference image: ${character.look}.`
+        `- ${character.name} ${tag}: Draw ONLY from this text description${styleRenderNote} — DO NOT copy or borrow hair, face, ears, headwear, or outfit from any Reference image: ${character.look}.`
       )
     } else {
       lines.push(`- ${character.name}: ${character.look}.`)
@@ -561,7 +708,7 @@ export function buildDrawPrompt(storyboard: ComicStoryboard, config: Config, ref
 
   lines.push('')
   storyboard.panels.forEach((panel, index) => {
-    const scene = references.length ? annotateSceneWithRefs(panel.scene, sceneLabels) : panel.scene
+    const scene = sceneLabels.length ? annotateSceneWithRefs(panel.scene, sceneLabels) : panel.scene
     const parts = [`Panel ${index + 1}: ${scene}.`]
     if (panel.speech) {
       const speakerTag = panel.speaker ? characterTags.get(normalizeName(panel.speaker)) : undefined
@@ -574,13 +721,25 @@ export function buildDrawPrompt(storyboard: ComicStoryboard, config: Config, ref
 
   lines.push(
     '',
-    'Clear black panel borders with white gutters, large readable speech bubbles, expressive faces, consistent character designs.',
-    'STRICT RULES: render only the quoted Chinese text, exactly as written and fully legible; do not add any other text, letters, watermarks, signatures, reference tags like [Ref 1], or user IDs.'
+    'Expressive faces, large readable speech bubbles, consistent character designs across every panel.',
+    'STRICT RULES: render only the quoted Chinese text, exactly as written and fully legible; do not add any other text, letters, watermarks, signatures, reference tags like [Ref 1] or [NO char ref], or user IDs.'
   )
   return lines.join('\n')
 }
 
-function imageElement(image: ChatFileBlock) {
+const IMAGE_MEDIA_TYPES: Record<string, string> = {
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif'
+}
+
+function inferImageMediaType(filePath: string): string {
+  return IMAGE_MEDIA_TYPES[path.extname(filePath).toLowerCase()] || 'image/png'
+}
+
+export function imageElement(image: ChatFileBlock) {
   if (image.data.type === 'url') return h.image(image.data.url)
   if (image.data.type === 'data') {
     return h.image(Buffer.from(image.data.data.replace(/^data:[^,]*,/, ''), 'base64'), image.mediaType)

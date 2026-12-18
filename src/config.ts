@@ -1,4 +1,5 @@
 import { modelAddressSchema, Schema } from '@chatluna/schema'
+import type { ComicThemeSetting } from './plugins/comic/themes'
 
 export interface GroupListener {
   selfId: string
@@ -60,6 +61,9 @@ export interface Config {
   comicTextModel?: string
   comicPanels: 1 | 2 | 3 | 4 | 6
   comicSize: string
+  comicTheme: ComicThemeSetting
+  comicUseThemeReference: boolean
+  comicStyleReference: string
   comicStyle: string
   comicUseAvatars: boolean
   comicMaxCharacters: number
@@ -206,11 +210,34 @@ export const Config: Schema<Config> = Schema.intersect([
     }),
     comicPanels: Schema.union([1, 2, 3, 4, 6]).description('漫画分格数量。').default(4),
     comicSize: Schema.string()
-      .description('出图尺寸（宽x高），例如 1024x1024、1024x1536。具体可用尺寸取决于画图模型。')
-      .default('1024x1024'),
+      .description(
+        '出图尺寸（宽x高）。填 auto 时按主题自动适配（竖屏漫画主题用 1024x1536，方格主题用 1024x1024）；也可手动固定如 1024x1024、1024x1536。'
+      )
+      .default('auto'),
+    comicTheme: Schema.union([
+      Schema.const('manga').description('日系彩漫（方格）'),
+      Schema.const('yonkoma').description('萌系猫娘竖四格（竖屏）'),
+      Schema.const('webtoon').description('二次元全彩分镜（竖屏不规则）'),
+      Schema.const('doujin').description('黑白日漫同人（竖屏不规则）'),
+      Schema.const('scrapbook').description('手账拍立得（方格）'),
+      Schema.const('newspaper').description('复古报刊四格（方格）'),
+      Schema.const('pixel').description('像素 RPG 日志（方格）'),
+      Schema.const('noir').description('黑色侦探漫画（方格）'),
+      Schema.const('cyberpunk').description('赛博全息日志（方格）'),
+      Schema.const('random').description('随机主题'),
+      Schema.const('custom').description('自定义（使用下方画风描述与参考图）')
+    ])
+      .description('群漫画视觉主题。内置主题自带原创风格参考图、分格排版与推荐画幅，支持随机切换。')
+      .default('manga'),
+    comicUseThemeReference: Schema.boolean()
+      .default(true)
+      .description('是否将主题风格参考图传给画图模型以锁定画风与分格质感（需要画图模型支持参考图）。'),
+    comicStyleReference: Schema.string()
+      .description('自定义风格参考图（本地路径或图片 URL）。留空则使用内置主题自带参考图；填写后会优先使用该参考图。')
+      .default(''),
     comicStyle: Schema.string()
       .role('textarea')
-      .description('画风描述（英文效果最好），会直接写进画图提示词。')
+      .description('自定义画风描述（英文效果最好），仅在 comicTheme 设为 custom 时生效。')
       .default(
         'Japanese manga style, clean line art, cel shading, soft pastel colors, cute chibi-leaning proportions, comedic exaggerated expressions'
       ),
@@ -386,7 +413,7 @@ export const Config: Schema<Config> = Schema.intersect([
 本篇漫画话题要求：
 {focusTopic}
 
-创作要求：
+{themeGuidance}创作要求：
 1. 必须紧扣上面的「本篇漫画话题要求」展开剧情，每格只表现一个情节；整体要有起承转合，最后一格必须是反转或笑点。
 2. 出场角色只能从「出场群友」里选，角色名直接使用群友昵称，不要创造与群友无关的角色。{avatarGuidance}
 3. characters 里每个角色都要带上对应的 userId（出场群友列表括号中的 ID），用于匹配头像参考图。

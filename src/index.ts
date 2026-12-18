@@ -8,6 +8,7 @@ import { cron } from './utils/cron'
 
 export * from './config'
 export * from './service/message'
+export { comicThemeRegistry, type ComicTheme, type ComicThemeSetting } from './plugins/comic/themes'
 
 export function apply(ctx: Context, config: GroupAnalysisConfig) {
   ctx.plugin(MessageService, config)
