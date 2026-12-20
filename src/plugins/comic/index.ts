@@ -43,7 +43,8 @@ export function apply(ctx: Context, config: Config) {
 
       running.add(key)
       try {
-        const result = await ctx.chatluna_group_analysis.analyzeGroup(selfId, target, days, force, send)
+        const context = topic ? { query: topic, topics: [topic] } : undefined
+        const result = await ctx.chatluna_group_analysis.analyzeGroup(selfId, target, days, force, send, context)
         if (!result) return
         const topicPart = topic ? `围绕「${topic}」` : ''
         await send(`正在以「${resolvedTheme.name}」主题${topicPart}为本群绘制漫画，请稍候...`)

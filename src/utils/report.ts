@@ -1,4 +1,4 @@
-import { GroupAnalysisResult } from '../types'
+import { AnalysisPromptContext, GroupAnalysisResult } from '../types'
 
 export function generateTextReport(result: GroupAnalysisResult) {
   const lines = [
@@ -44,8 +44,10 @@ export function generateTextReport(result: GroupAnalysisResult) {
 export function buildGroupAnalysisCacheKey(
   selfId: string,
   target: { guildId?: string; channelId?: string },
-  days: number
+  days: number,
+  context?: AnalysisPromptContext
 ) {
   const targetId = `${target.guildId || ''}/${target.channelId || ''}`
-  return `${selfId}:${targetId}:${days}`
+  const contextKey = context ? `:${JSON.stringify(context)}` : ''
+  return `${selfId}:${targetId}:${days}${contextKey}`
 }

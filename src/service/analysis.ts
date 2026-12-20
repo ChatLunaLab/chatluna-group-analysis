@@ -64,9 +64,10 @@ export class AnalysisService extends Service {
     target: AnalysisTarget,
     days: number,
     force = false,
-    notify: (text: string) => Promise<unknown> = async () => {}
+    notify: (text: string) => Promise<unknown> = async () => {},
+    context?: AnalysisPromptContext
   ): Promise<GroupAnalysisResult | undefined> {
-    const cacheKey = buildGroupAnalysisCacheKey(selfId, target, days)
+    const cacheKey = buildGroupAnalysisCacheKey(selfId, target, days, context)
     const cached = this.cache.get(cacheKey)
     if (!force && cached && !isCacheExpired(cached.analyzedAt, this.config.groupAnalysisCacheMinutes * 60 * 1000)) {
       return cached.result
@@ -84,7 +85,7 @@ export class AnalysisService extends Service {
       return
     }
 
-    const { result, partialFailure } = await this.runGroupAnalysis(messages, selfId, target)
+    const { result, partialFailure } = await this.runGroupAnalysis(messages, selfId, target, context)
     if (!partialFailure) {
       if (this.cache.size >= 100) {
         const oldest = this.cache.keys().next().value
