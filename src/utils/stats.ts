@@ -17,7 +17,11 @@ export function calculateBasicStats(messages: StoredMessage[]): BasicStatsResult
       userStats[userId] = stat
     }
     stat.messageCount++
-    stat.lastActive = new Date(Math.max(stat.lastActive.getTime(), msg.timestamp.getTime()))
+    // The latest message carries the current group card.
+    if (msg.timestamp.getTime() >= stat.lastActive.getTime()) {
+      stat.lastActive = msg.timestamp
+      if (msg.username) stat.nickname = msg.username
+    }
 
     const hour = msg.timestamp.getHours()
     stat.activeHours[hour]++

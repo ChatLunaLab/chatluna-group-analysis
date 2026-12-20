@@ -41,7 +41,7 @@ export async function readSatoriHistory(ctx: Context, config: Config, filter: Me
         channelId: filter.channelId || targetId,
         guildId: msg.guild ? msg.guild.id : filter.guildId,
         userId: msg.user.id,
-        username: msg.member && msg.member.name ? msg.member.name : msg.user.name || msg.user.nick,
+        username: msg.member?.nick || msg.user.nick || msg.user.name || msg.user.id,
         content: msg.content,
         timestamp: new Date(msg.createdAt || msg.timestamp),
         messageId: msg.id,
