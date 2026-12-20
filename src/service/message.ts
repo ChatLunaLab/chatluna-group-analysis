@@ -124,7 +124,8 @@ export class MessageService extends Service {
       guildId: session.guildId || '0',
       userId: session.userId,
       avatarUrl: session.event.user ? session.event.user.avatar || '' : '',
-      username: session.username,
+      // Group card first: `session.username` prefers the database user name over it.
+      username: session.event.member?.nick || session.event.user?.nick || session.event.user?.name || session.userId,
       content: session.content,
       timestamp: new Date(session.timestamp),
       messageId: session.messageId

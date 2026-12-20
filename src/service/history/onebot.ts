@@ -56,7 +56,7 @@ export async function readOneBotHistory(ctx: Context, config: Config, filter: Me
         channelId: filter.channelId || targetId,
         guildId: filter.guildId,
         userId: String(msg.sender.user_id),
-        username: msg.sender.nickname,
+        username: msg.sender.card || msg.sender.nickname || String(msg.sender.user_id),
         content,
         avatarUrl: getAvatarUrl(msg.sender.user_id),
         timestamp: new Date(msg.time * 1000),
