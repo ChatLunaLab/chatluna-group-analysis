@@ -1,4 +1,5 @@
-import { modelAddressSchema, Schema } from '@chatluna/schema'
+import { model } from '@chatluna/ai/schema'
+import { Schema } from '@chatluna/schema'
 import type { ComicThemeSetting } from './plugins/comic/themes'
 
 export interface GroupListener {
@@ -153,16 +154,8 @@ export const Config: Schema<Config> = Schema.intersect([
       .default('md3')
   }).description('分析渲染设置（需要安装 puppeteer 服务；未安装时自动改为文本输出）'),
   Schema.object({
-    model: modelAddressSchema({
-      description: '使用的 LLM 模型或角色。',
-      modality: 'chat',
-      roles: true
-    }),
-    smallModel: modelAddressSchema({
-      description: '用于请求解析的小模型（未设置则使用默认模型）。',
-      modality: 'chat',
-      roles: true
-    }),
+    model: model({ modality: 'chat', roles: true }).description('使用的 LLM 模型或角色。'),
+    smallModel: model({ modality: 'chat', roles: true }).description('用于请求解析的小模型（未设置则使用默认模型）。'),
     temperature: Schema.number().description('生成的温度。').min(0).max(2).default(1.5)
   }).description('LLM 设置'),
   Schema.object({
@@ -197,17 +190,10 @@ export const Config: Schema<Config> = Schema.intersect([
     enableComic: Schema.boolean()
       .default(false)
       .description('是否启用群漫画子插件：根据群分析结果生成分镜，再交给画图模型绘制多格漫画。'),
-    comicModel: modelAddressSchema({
-      description: '用于绘制漫画的画图模型或角色。',
-      modality: 'draw',
-      roles: true,
-      default: '@draw'
-    }),
-    comicTextModel: modelAddressSchema({
-      description: '用于生成分镜的 LLM 模型（未设置则使用默认模型）。',
-      modality: 'chat',
-      roles: true
-    }),
+    comicModel: model({ modality: 'draw', roles: true }).default('@draw').description('用于绘制漫画的画图模型或角色。'),
+    comicTextModel: model({ modality: 'chat', roles: true }).description(
+      '用于生成分镜的 LLM 模型（未设置则使用默认模型）。'
+    ),
     comicPanels: Schema.union([1, 2, 3, 4, 6]).description('漫画分格数量。').default(4),
     comicSize: Schema.string()
       .description(
@@ -541,4 +527,4 @@ targetTime:
 
 export const name = 'chatluna-group-analysis'
 
-export const inject = ['chatluna', 'ai', 'database', 'satori', 'koishi', 'timer', 'permissions']
+export const inject = ['chatluna:core', 'ai', 'database', 'satori', 'koishi', 'std:timer', 'permissions']

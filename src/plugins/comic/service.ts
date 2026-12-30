@@ -1,10 +1,10 @@
-import { promises as fs } from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { Context, Service } from 'cordis'
+import type {} from '@cordisjs/fs'
 import h from '@satorijs/element'
 import { type ChatBlock, type ChatFileBlock, ModelError } from '@chatluna/ai'
 import { Schema, withoutDefault } from '@chatluna/schema'
+import { baseDirOf, loggerOf } from '@chatluna/utils'
 import type {} from '@chatluna/core'
 import type {} from '@chatluna/ai-runtime/ops'
 import { Config } from '../../config'
@@ -125,7 +125,7 @@ function resolvePanelLayout(count: number, style: ComicPanelLayout = 'grid'): st
 }
 
 export class ComicService extends Service {
-  static readonly inject = ['chatluna', 'chatluna_group_analysis_llm']
+  static readonly inject = ['chatluna:core', 'chatluna_group_analysis_llm', 'std:fs']
 
   private lastTopicByScope = new Map<string, string>()
   private lastThemeByScope = new Map<string, string>()
@@ -136,7 +136,7 @@ export class ComicService extends Service {
     public config: Config
   ) {
     super(ctx, 'chatluna_group_analysis_comic')
-    this.baseDir = fileURLToPath(ctx.baseUrl)
+    this.baseDir = baseDirOf(ctx)
   }
 
   resolveTheme(requested?: string, scopeKey?: string): ComicTheme {
@@ -193,7 +193,7 @@ export class ComicService extends Service {
     }
 
     try {
-      const buffer = await fs.readFile(source.path)
+      const buffer = Buffer.from(await this.ctx.std.fs.file(source.path).bytes())
       if (!buffer.length) throw new Error('空图片文件')
       return {
         type: 'file',
@@ -201,7 +201,7 @@ export class ComicService extends Service {
         data: { type: 'data', data: buffer.toString('base64') }
       }
     } catch (error) {
-      this.ctx.logger.warn(`读取漫画主题「${theme.name}」参考图失败，将仅使用文字画风: ${source.path}`, error)
+      loggerOf(this.ctx).warn(`读取漫画主题「${theme.name}」参考图失败，将仅使用文字画风: ${source.path}`, error)
       return undefined
     }
   }
@@ -236,35 +236,35 @@ export class ComicService extends Service {
     ])
 
     if (styleReference) {
-      this.ctx.logger.info(`群漫画主题「${theme.name}」(${theme.id}) 已加载风格参考图`)
+      loggerOf(this.ctx).info(`群漫画主题「${theme.name}」(${theme.id}) 已加载风格参考图`)
     } else if (
       this.config.comicUseThemeReference &&
       (theme.referenceImage || this.config.comicStyleReference?.trim())
     ) {
-      this.ctx.logger.warn(`群漫画主题「${theme.name}」(${theme.id}) 未加载到风格参考图，将回退纯文字画风`)
+      loggerOf(this.ctx).warn(`群漫画主题「${theme.name}」(${theme.id}) 未加载到风格参考图，将回退纯文字画风`)
     }
 
     const skippedNote = skipped.length ? `（已跳过非人物头像: ${skipped.join('、')}）` : ''
     if (references.length) {
-      this.ctx.logger.info(
+      loggerOf(this.ctx).info(
         `群漫画已加载 ${references.length} 张头像参考图: ${references.map((item) => item.name).join('、')}${skippedNote}`
       )
     } else if (this.config.comicUseAvatars) {
-      this.ctx.logger.warn(
+      loggerOf(this.ctx).warn(
         `群漫画已开启头像参考图，但未加载到可用头像（出场角色: ${storyboard.characters.map((c) => c.name).join('、') || '无'}）${skippedNote}`
       )
     }
 
     const size = this.resolveSize(theme)
     const prompt = buildDrawPrompt(storyboard, theme, references, !!styleReference)
-    if (this.config.debug) this.ctx.logger.debug(`群漫画画图提示词 (${size}):\n${prompt}`)
+    if (this.config.debug) loggerOf(this.ctx).debug(`群漫画画图提示词 (${size}):\n${prompt}`)
 
     const images = [...(styleReference ? [styleReference] : []), ...references.map((reference) => reference.image)]
 
     try {
       return { storyboard, theme, image: await this.draw(prompt, images, size) }
     } catch (error) {
-      this.ctx.logger.error('群漫画出图失败:', error)
+      loggerOf(this.ctx).error('群漫画出图失败:', error)
       return { storyboard, theme, error: error instanceof Error ? error.message : String(error) }
     }
   }
@@ -442,7 +442,7 @@ export class ComicService extends Service {
         return { type: 'file', mediaType, data: { type: 'data', data: buffer.toString('base64') } }
       } catch (error) {
         if (attempt >= 2) {
-          this.ctx.logger.warn(`下载${label}失败，将不使用该参考图: ${url}`, error)
+          loggerOf(this.ctx).warn(`下载${label}失败，将不使用该参考图: ${url}`, error)
         }
       }
     }
@@ -470,7 +470,7 @@ export class ComicService extends Service {
         return image
       } catch (error) {
         if (attempt >= 2 || !ModelError.is(error) || !error.retryable) throw error
-        this.ctx.logger.warn(`群漫画出图失败，正在重试（${attempt}/2）:`, error)
+        loggerOf(this.ctx).warn(`群漫画出图失败，正在重试（${attempt}/2）:`, error)
       }
     }
   }

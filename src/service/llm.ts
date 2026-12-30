@@ -2,6 +2,7 @@ import { Context, Service } from 'cordis'
 import { load } from 'js-yaml'
 import { Schema, withoutDefault } from '@chatluna/schema'
 import { type ChatBlock, ModelError, NoModelError } from '@chatluna/ai'
+import { loggerOf } from '@chatluna/utils'
 import type {} from '@chatluna/core'
 import type {} from '@chatluna/ai-runtime'
 import type {} from '@chatluna/ai-runtime/ops'
@@ -69,7 +70,7 @@ const queryIntentSchema = yamlObject({
 }).required()
 
 export class LLMService extends Service {
-  static readonly inject = ['chatluna', 'ai']
+  static readonly inject = ['chatluna:core', 'ai']
 
   constructor(
     ctx: Context,
@@ -173,7 +174,7 @@ export class LLMService extends Service {
         this.config.smallModel || this.config.model
       )
     } catch (error) {
-      this.ctx.logger.warn('解析群分析请求失败:', error)
+      loggerOf(this.ctx).warn('解析群分析请求失败:', error)
       return null
     }
   }
@@ -207,13 +208,13 @@ export class LLMService extends Service {
       return Boolean(bound.caps.image)
     } catch (error) {
       if (error instanceof NoModelError || ModelError.is(error, 'NO_MODEL')) return false
-      this.ctx.logger.warn(`检测模型 ${modelName} 视觉能力失败，将按纯文本模式处理:`, error)
+      loggerOf(this.ctx).warn(`检测模型 ${modelName} 视觉能力失败，将按纯文本模式处理:`, error)
       return false
     }
   }
 
   private async invoke(prompt: string | ChatBlock[], taskName: string, modelName = this.config.model) {
-    this.ctx.logger.info(`正在调用 ChatLuna 模型进行 ${taskName}...`)
+    loggerOf(this.ctx).info(`正在调用 ChatLuna 模型进行 ${taskName}...`)
     const content: ChatBlock[] = typeof prompt === 'string' ? [{ type: 'text', text: prompt }] : prompt
     const run = this.ctx.chatluna.chat({
       model: modelName,
@@ -228,11 +229,11 @@ export class LLMService extends Service {
       if (finish.kind === 'error' || finish.kind === 'aborted') {
         throw new ModelError(finish.failure)
       }
-      if (this.config.debug) this.ctx.logger.debug(`LLM 原始响应: ${text || '[空响应]'}`)
+      if (this.config.debug) loggerOf(this.ctx).debug(`LLM 原始响应: ${text || '[空响应]'}`)
       return text
     } catch (error) {
       if (ModelError.is(error, 'NO_MODEL')) {
-        this.ctx.logger.warn(`未找到 ChatLuna 模型 ${modelName}，请检查配置。`)
+        loggerOf(this.ctx).warn(`未找到 ChatLuna 模型 ${modelName}，请检查配置。`)
         return null
       }
       throw error
@@ -259,10 +260,10 @@ export class LLMService extends Service {
         if (ModelError.is(error)) {
           const canRetry = attempt < 3 && (error.retryable || error.code === 'PROTOCOL')
           if (!canRetry) throw error
-          this.ctx.logger.warn(`调用 ${taskName} 遇到临时错误，正在重试（${attempt}/3）:`, error)
+          loggerOf(this.ctx).warn(`调用 ${taskName} 遇到临时错误，正在重试（${attempt}/3）:`, error)
           continue
         }
-        this.ctx.logger.warn(`解析 ${taskName} 的 YAML 响应失败（第 ${attempt}/3 次）。`, error)
+        loggerOf(this.ctx).warn(`解析 ${taskName} 的 YAML 响应失败（第 ${attempt}/3 次）。`, error)
         if (attempt === 3) throw error
       }
     }

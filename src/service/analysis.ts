@@ -1,6 +1,7 @@
 import { Context, Service } from 'cordis'
 import type { Session } from '@satorijs/core'
 import h from '@satorijs/element'
+import { loggerOf } from '@chatluna/utils'
 import type {} from '../plugins/renderer/service'
 import { Config } from '../config'
 import { AnalysisPromptContext, GroupAnalysisResult, QueryIntent, StoredMessage } from '../types'
@@ -39,7 +40,7 @@ export class AnalysisService extends Service {
     const targetChannel = target.channelId || target.guildId
     const bot = this.ctx.satori.bots.find((item) => item.selfId === selfId)
     if (!targetChannel || !bot) {
-      this.ctx.logger.warn('执行群分析需要有效的机器人和频道。')
+      loggerOf(this.ctx).warn('执行群分析需要有效的机器人和频道。')
       return
     }
 
@@ -52,7 +53,7 @@ export class AnalysisService extends Service {
       await send(await this.createReportMessage(result, outputFormat || this.config.outputFormat))
       return result
     } catch (error) {
-      this.ctx.logger.error(`为群组 ${target.guildId || target.channelId} 执行分析失败:`, error)
+      loggerOf(this.ctx).error(`为群组 ${target.guildId || target.channelId} 执行分析失败:`, error)
       const reason = error instanceof Error ? error.message : '未知错误。'
       await send(`分析失败: ${reason}。请检查网络连接和 LLM 配置，或联系管理员。`)
     }
@@ -105,7 +106,7 @@ export class AnalysisService extends Service {
     const targetChannel = target.channelId || target.guildId
     const bot = this.ctx.satori.bots.find((item) => item.selfId === session.selfId)
     if (!targetChannel || !bot) {
-      this.ctx.logger.warn('执行群分析需要有效的机器人和频道。')
+      loggerOf(this.ctx).warn('执行群分析需要有效的机器人和频道。')
       return
     }
 
@@ -171,7 +172,7 @@ export class AnalysisService extends Service {
         await send(reply || '对话生成失败，请稍后再试。')
       }
     } catch (error) {
-      this.ctx.logger.error('执行群分析查询失败:', error)
+      loggerOf(this.ctx).error('执行群分析查询失败:', error)
       const reason = error instanceof Error ? error.message : '未知错误。'
       await send(`分析失败: ${reason}。请检查网络连接和 LLM 配置，或联系管理员。`)
     }
@@ -194,7 +195,7 @@ export class AnalysisService extends Service {
               })
             }
           } catch (error) {
-            this.ctx.logger.error(`群 ${group.guildId || group.channelId} 自动分析失败:`, error)
+            loggerOf(this.ctx).error(`群 ${group.guildId || group.channelId} 自动分析失败:`, error)
           }
         })
       )
@@ -231,7 +232,7 @@ export class AnalysisService extends Service {
     for (const result of llmResults) {
       if (result.status === 'fulfilled') continue
       errors.push(result.reason)
-      this.ctx.logger.warn('部分 LLM 分析失败:', result.reason)
+      loggerOf(this.ctx).warn('部分 LLM 分析失败:', result.reason)
     }
     if (errors.length === llmResults.length) throw errors[0]
     const [topicsResult, titlesResult, quotesResult] = results
@@ -322,7 +323,7 @@ export class AnalysisService extends Service {
         return channel && channel.name ? channel.name : fallback
       }
     } catch (error) {
-      this.ctx.logger.warn(`获取群组 ${fallback} 名称失败: ${error}`)
+      loggerOf(this.ctx).warn(`获取群组 ${fallback} 名称失败: ${error}`)
     }
     return fallback
   }
@@ -335,7 +336,7 @@ export class AnalysisService extends Service {
       if (format === 'pdf') return h.file(await renderer.renderGroupAnalysisToPdf(result), 'application/pdf')
       return h.image(await renderer.renderGroupAnalysis(result), 'image/png')
     } catch (error) {
-      this.ctx.logger.error('渲染群分析报告失败，改为发送文本报告:', error)
+      loggerOf(this.ctx).error('渲染群分析报告失败，改为发送文本报告:', error)
       return h.text(generateTextReport(result))
     }
   }

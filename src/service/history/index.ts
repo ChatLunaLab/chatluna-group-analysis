@@ -1,5 +1,6 @@
 import { Context } from 'cordis'
 import type {} from '@satorijs/core'
+import { loggerOf } from '@chatluna/utils'
 import { Config } from '../../config'
 import { MessageFilter } from '../../types'
 import { readDatabaseHistory } from './database'
@@ -29,7 +30,7 @@ export async function readHistoricalMessages(ctx: Context, config: Config, filte
     const messages = await readFromSource(ctx, config, request)
     return sortHistoryMessages(messages, request)
   } catch (error) {
-    ctx.logger.warn('平台历史消息读取失败，将尝试数据库兜底。', error)
+    loggerOf(ctx).warn('平台历史消息读取失败，将尝试数据库兜底。', error)
     if (config.alwaysPersistMessages) return []
 
     const messages = await readDatabaseHistory(ctx, config, request)

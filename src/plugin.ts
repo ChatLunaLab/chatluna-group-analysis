@@ -8,10 +8,10 @@ import * as comic from './plugins/comic'
 import { RendererService } from './plugins/renderer/service'
 
 export function plugin(ctx: Context, config: Config) {
-  ctx.plugin(command, config)
-  ctx.plugin(tool, config)
-  ctx.plugin(promptVariable, config)
-  ctx.plugin(RendererService, config)
-  if (config.enablePersona) ctx.plugin(persona, config)
-  if (config.enableComic) ctx.plugin(comic, config)
+  ctx.use(command, config)
+  ctx.use(tool, config)
+  ctx.use(promptVariable, config)
+  ctx.use(RendererService, config)
+  if (config.enablePersona) ctx.use(persona, config)
+  if (config.enableComic) ctx.use(comic, config)
 }

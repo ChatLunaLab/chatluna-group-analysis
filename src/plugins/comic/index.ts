@@ -1,6 +1,7 @@
 import { Context } from 'cordis'
 import type {} from 'koishi'
 import h from '@satorijs/element'
+import { loggerOf } from '@chatluna/utils'
 import { Config } from '../../config'
 import type { AnalysisTarget } from '../../service/analysis'
 import { shouldListenToMessage } from '../../utils'
@@ -12,7 +13,7 @@ export { comicThemeRegistry, type ComicTheme, type ComicThemeSetting } from './t
 export const name = 'chatluna-group-analysis-comic'
 
 export function apply(ctx: Context, config: Config) {
-  ctx.plugin(ComicService, config)
+  ctx.use(ComicService, config)
 
   ctx.inject(['chatluna_group_analysis', 'chatluna_group_analysis_comic'], (ctx) => {
     const running = new Set<string>()
@@ -55,7 +56,7 @@ export function apply(ctx: Context, config: Config) {
         })
         await send(ctx.chatluna_group_analysis_comic.toMessage(comic))
       } catch (error) {
-        ctx.logger.error(`群 ${target.guildId || target.channelId} 生成漫画失败:`, error)
+        loggerOf(ctx).error(`群 ${target.guildId || target.channelId} 生成漫画失败:`, error)
         const reason = error instanceof Error ? error.message : '未知错误。'
         await send(`群漫画生成失败: ${reason}`)
       } finally {

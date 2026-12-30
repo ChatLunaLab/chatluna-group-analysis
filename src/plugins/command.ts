@@ -2,6 +2,7 @@ import { Context } from 'cordis'
 import type { Session } from '@satorijs/core'
 import type {} from 'koishi'
 import type {} from '@chatluna/permission'
+import { loggerOf } from '@chatluna/utils'
 import { Config } from '../config'
 import { shouldListenToMessage } from '../utils/message'
 
@@ -82,7 +83,7 @@ export function apply(ctx: Context, config: Config) {
           !!options.force
         )
       } catch (error) {
-        ctx.logger.error('执行分析时发生未捕获的错误:', error)
+        loggerOf(ctx).error('执行分析时发生未捕获的错误:', error)
         return '群分析执行失败，请检查日志。'
       }
     })

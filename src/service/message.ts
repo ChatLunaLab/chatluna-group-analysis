@@ -1,14 +1,15 @@
 import { Context, Service } from 'cordis'
 import type { Session } from '@satorijs/core'
-import type {} from '@cordisjs/plugin-database'
-import type {} from '@cordisjs/plugin-timer'
+import type {} from '@cordisjs/database'
+import type {} from '@cordisjs/timer'
+import { loggerOf } from '@chatluna/utils'
 import { Config } from '../config'
 import { ActivityStats, MessageFilter, PersistenceBuffer, StoredMessage } from '../types'
 import { buildMessagePersistenceKey, shouldListenToMessage } from '../utils/message'
 import { readHistoricalMessages } from './history'
 
 export class MessageService extends Service {
-  static readonly inject = ['database']
+  static readonly inject = ['database', 'std:timer']
 
   private messageCache = new Map<string, StoredMessage[]>()
   private activityStats = new Map<string, ActivityStats>()
@@ -25,9 +26,9 @@ export class MessageService extends Service {
     ctx.on('message', async (session) => {
       if (this.shouldListen(session)) await this.handleMessage(session)
     })
-    ctx.setInterval(() => this.cleanMessageCache(), 5 * 60 * 1000)
-    ctx.setInterval(() => this.flushIdleBuffers(), 30 * 1000)
-    ctx.setInterval(() => this.cleanExpiredMessages(), 6 * 60 * 60 * 1000)
+    ctx.std.timer.interval(() => this.cleanMessageCache(), 5 * 60 * 1000)
+    ctx.std.timer.interval(() => this.flushIdleBuffers(), 30 * 1000)
+    ctx.std.timer.interval(() => this.cleanExpiredMessages(), 6 * 60 * 60 * 1000)
     ctx.effect(() => () => this.flushAllBuffers())
   }
 
@@ -140,7 +141,7 @@ export class MessageService extends Service {
       try {
         await handler(session)
       } catch (error) {
-        this.ctx.logger.warn('Message handler error:', error)
+        loggerOf(this.ctx).warn('Message handler error:', error)
       }
     }
   }
@@ -173,7 +174,7 @@ export class MessageService extends Service {
         timestamp: { $lt: cutoff }
       })
     } catch (error) {
-      this.ctx.logger.warn('Failed to cleanup expired cached messages:', error)
+      loggerOf(this.ctx).warn('Failed to cleanup expired cached messages:', error)
     }
   }
 
@@ -238,7 +239,7 @@ export class MessageService extends Service {
     try {
       await this.ctx.database.upsert('chatluna_messages', messages)
     } catch (error) {
-      this.ctx.logger.warn('Failed to store message in database:', error)
+      loggerOf(this.ctx).warn('Failed to store message in database:', error)
     }
   }
 }
@@ -249,7 +250,7 @@ declare module 'cordis' {
   }
 }
 
-declare module '@cordisjs/plugin-database' {
+declare module '@cordisjs/database' {
   interface Tables {
     chatluna_messages: StoredMessage
   }

@@ -1,4 +1,5 @@
-- name: yakumo
+- id: yakumo
+  name: yakumo
   config:
     pipeline:
       build:
@@ -6,5 +7,9 @@
         - rolldown
       clean:
         - tsc --clean
-- name: '@dingyi222666/yakumo-rolldown'
-- name: yakumo-tsc
+- id: progress
+  name: '@dingyi222666/yakumo-progress'
+- id: rolldown
+  name: '@dingyi222666/yakumo-rolldown'
+- id: tsc
+  name: yakumo-tsc

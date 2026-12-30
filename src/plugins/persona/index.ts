@@ -4,6 +4,7 @@ import type {} from '@chatluna/permission'
 import type {} from '@chatluna/prompt'
 import type {} from '@chatluna/tool'
 import { Schema } from '@chatluna/schema'
+import { loggerOf } from '@chatluna/utils'
 import { Config } from '../../config'
 import { formatPersonaText, shouldListenToMessage } from '../../utils'
 import { PersonaService } from './service'
@@ -11,11 +12,11 @@ import { PersonaService } from './service'
 export const name = 'chatluna-group-analysis-persona'
 
 export function apply(ctx: Context, config: Config) {
-  ctx.plugin(PersonaService, config)
+  ctx.use(PersonaService, config)
 
   ctx.inject(['koishi', 'permissions', 'chatluna_group_analysis_persona'], (ctx) => command(ctx, config))
   ctx.inject(['tools', 'chatluna_group_analysis_persona'], (ctx) => tool(ctx, config))
-  ctx.inject(['prompt', 'chatluna_group_analysis_persona'], (ctx) => promptVariable(ctx, config))
+  ctx.inject(['chatluna:prompt', 'chatluna_group_analysis_persona'], (ctx) => promptVariable(ctx, config))
 }
 
 function command(ctx: Context, config: Config) {
@@ -49,7 +50,7 @@ function command(ctx: Context, config: Config) {
       try {
         await ctx.chatluna_group_analysis_persona.executeUserPersonaAnalysis(session, userId, !!options.force)
       } catch (error) {
-        ctx.logger.error(`执行用户画像分析时发生未捕获的错误 (用户: ${userId}):`, error)
+        loggerOf(ctx).error(`执行用户画像分析时发生未捕获的错误 (用户: ${userId}):`, error)
         return '用户画像分析执行失败，请检查日志。'
       }
     })
@@ -112,7 +113,7 @@ function tool(ctx: Context, config: Config) {
 }
 
 function promptVariable(ctx: Context, config: Config) {
-  ctx.prompt.variable(
+  ctx.chatluna.prompt.variable(
     {
       name: 'group_user_persona',
       mutable: true,
@@ -130,7 +131,7 @@ function promptVariable(ctx: Context, config: Config) {
         const result = await ctx.chatluna_group_analysis_persona.getUserPersona(env.platform, env.selfId, userId)
         return result ? formatPersonaText(result.profile, result.username) : ''
       } catch (error) {
-        ctx.logger.error('Error retrieving user persona:', error)
+        loggerOf(ctx).error('Error retrieving user persona:', error)
         return ''
       }
     }

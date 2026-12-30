@@ -11,9 +11,9 @@ export * from './service/message'
 export { comicThemeRegistry, type ComicTheme, type ComicThemeSetting } from './plugins/comic/themes'
 
 export function apply(ctx: Context, config: GroupAnalysisConfig) {
-  ctx.plugin(MessageService, config)
-  ctx.plugin(LLMService, config)
-  ctx.plugin(AnalysisService, config)
+  ctx.use(MessageService, config)
+  ctx.use(LLMService, config)
+  ctx.use(AnalysisService, config)
 
   plugin(ctx, config)
 

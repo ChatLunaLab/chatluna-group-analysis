@@ -1,11 +1,12 @@
 import type {} from '@chatluna/prompt'
+import { loggerOf } from '@chatluna/utils'
 import { Context } from 'cordis'
 import { Config } from '../config'
 
-export const inject = ['prompt', 'chatluna_group_analysis_message']
+export const inject = ['chatluna:prompt', 'chatluna_group_analysis_message']
 
 export function apply(ctx: Context, config: Config) {
-  ctx.prompt.variable(
+  ctx.chatluna.prompt.variable(
     {
       name: 'group_message_fetch',
       mutable: true,
@@ -35,7 +36,7 @@ export function apply(ctx: Context, config: Config) {
         )
         return `# Group Message History\n\n${lines.join('\n')}`
       } catch (error) {
-        ctx.logger.error('Error fetching group messages:', error)
+        loggerOf(ctx).error('Error fetching group messages:', error)
         return ''
       }
     }

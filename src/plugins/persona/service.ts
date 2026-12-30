@@ -1,7 +1,8 @@
 import { Context, Service } from 'cordis'
 import type { Session } from '@satorijs/core'
 import h from '@satorijs/element'
-import type {} from '@cordisjs/plugin-database'
+import type {} from '@cordisjs/database'
+import { loggerOf } from '@chatluna/utils'
 import { dump as yamlDump, load as yamlLoad } from 'js-yaml'
 import type { GuildMember } from '@satorijs/protocol'
 import type { OneBotBot } from 'koishi-plugin-adapter-onebot'
@@ -74,7 +75,7 @@ export class PersonaService extends Service {
       try {
         user = await session.bot.getGuildMember(session.channelId || session.guildId, userId)
       } catch (error) {
-        this.ctx.logger.warn(`获取用户 ${userId} 信息失败: ${error}`)
+        loggerOf(this.ctx).warn(`获取用户 ${userId} 信息失败: ${error}`)
       }
 
       const id = buildPersonaRecordId(session.platform, session.selfId, userId)
@@ -123,7 +124,7 @@ export class PersonaService extends Service {
         : new Date().toLocaleString()
       await session.send(await this.createPersonaMessage(profile, displayName, avatar))
     } catch (error) {
-      this.ctx.logger.error(`为用户 ${userId} 执行画像分析时发生错误:`, error)
+      loggerOf(this.ctx).error(`为用户 ${userId} 执行画像分析时发生错误:`, error)
       const reason = error instanceof Error ? error.message : '未知错误。'
       await session.send(`分析失败: ${reason}。请检查服务状态或联系管理员。`)
     }
@@ -135,7 +136,7 @@ export class PersonaService extends Service {
       try {
         return h.image(await renderer.renderUserPersona(profile, username, avatar), 'image/png')
       } catch (error) {
-        this.ctx.logger.error('渲染用户画像失败，改为发送文本画像:', error)
+        loggerOf(this.ctx).error('渲染用户画像失败，改为发送文本画像:', error)
       }
     }
     return h.text(formatPersonaText(profile, username))
@@ -163,7 +164,7 @@ export class PersonaService extends Service {
       selfId: session.selfId
     })
       .catch((error) => {
-        this.ctx.logger.error(`执行用户画像分析失败 (${id}):`, error)
+        loggerOf(this.ctx).error(`执行用户画像分析失败 (${id}):`, error)
       })
       .finally(() => {
         cache.pendingMessages = Math.max(0, cache.pendingMessages - this.config.personaAnalysisMessageInterval)
@@ -200,7 +201,7 @@ export class PersonaService extends Service {
         try {
           parsedPersona = yamlLoad(existing.persona) as UserPersonaProfile
         } catch (error) {
-          this.ctx.logger.warn(`解析用户画像 YAML 失败 (${id})，将忽略历史画像。`, error)
+          loggerOf(this.ctx).warn(`解析用户画像 YAML 失败 (${id})，将忽略历史画像。`, error)
         }
       }
     }
@@ -236,7 +237,7 @@ export class PersonaService extends Service {
     const startTime = getStartTimeByDays(this.config.personaLookbackDays, this.config.useCalendarDayWindow)
     const messages = await this.collectMessages(record, startTime, sourceGroup)
     if (messages.length < this.config.personaMinMessages) {
-      this.ctx.logger.info(`用户 ${record.userId} 的历史消息不足，跳过画像分析。`)
+      loggerOf(this.ctx).info(`用户 ${record.userId} 的历史消息不足，跳过画像分析。`)
       return false
     }
 
@@ -277,7 +278,7 @@ export class PersonaService extends Service {
         }
         record.roles = member.roles ? member.roles.map((role) => role.name || role.id) : []
       } catch (error) {
-        this.ctx.logger.warn(`获取用户 ${record.userId} 的群组资料失败，将继续读取历史消息。`, error)
+        loggerOf(this.ctx).warn(`获取用户 ${record.userId} 的群组资料失败，将继续读取历史消息。`, error)
       }
 
       const remaining = this.config.personaMaxMessages - results.length
@@ -326,7 +327,7 @@ declare module 'cordis' {
   }
 }
 
-declare module '@cordisjs/plugin-database' {
+declare module '@cordisjs/database' {
   interface Tables {
     chatluna_user_personas: PersonaRecord
   }

@@ -1,9 +1,9 @@
 import { Context, Service } from 'cordis'
+import type {} from '@cordisjs/fs'
 import type { Puppeteer } from 'chatluna-plugin-puppeteer'
-import type {} from '@cordisjs/plugin-loader'
-import { promises as fs } from 'fs'
+import { loggerOf, resolveDataPath } from '@chatluna/utils'
 import path from 'path'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { Config } from '../../config'
 import { GroupAnalysisResult, UserPersonaProfile } from '../../types'
 import { skinRegistry, type SkinRenderer } from './skins'
@@ -13,7 +13,7 @@ type Page = Awaited<ReturnType<Context['puppeteer']['page']>>
 const FALLBACK_AVATAR = 'https://cravatar.cn/avatar/00000000000000000000000000000000?d=mp'
 
 export class RendererService extends Service {
-  static inject = ['puppeteer']
+  static inject = ['puppeteer', 'std:fs']
 
   private templateDir: string
   private skinSyncTasks = new Map<string, Promise<void>>()
@@ -23,7 +23,7 @@ export class RendererService extends Service {
     public config: Config
   ) {
     super(ctx, 'chatluna_group_analysis_renderer')
-    this.templateDir = fileURLToPath(new URL('data/chatluna/group_analysis', ctx.baseUrl))
+    this.templateDir = resolveDataPath(ctx, undefined, 'group_analysis')
   }
 
   async renderGroupAnalysisToPdf(data: GroupAnalysisResult): Promise<Buffer> {
@@ -82,15 +82,16 @@ export class RendererService extends Service {
     const source = path.resolve(dirname, '../resources', skin)
     const destination = path.resolve(this.templateDir, skin)
 
-    await fs.mkdir(destination, { recursive: true })
-    await fs.cp(source, destination, { recursive: true })
+    await this.ctx.std.fs.mkdir(destination, { recursive: true })
+    await this.ctx.std.fs.copy(source, destination, { recursive: true })
 
-    const files = await fs.readdir(destination)
-    await Promise.all(
-      files
-        .filter((file) => file.endsWith('.html') && !file.startsWith('template'))
-        .map((file) => fs.unlink(path.resolve(destination, file)))
-    )
+    const removals: Promise<void>[] = []
+    for await (const entry of this.ctx.std.fs.readdir(destination)) {
+      if (entry.name.endsWith('.html') && !entry.name.startsWith('template')) {
+        removals.push(this.ctx.std.fs.remove(path.resolve(destination, entry.name), { force: true }))
+      }
+    }
+    await Promise.all(removals)
   }
 
   private async createGroupValues(data: GroupAnalysisResult, theme: string, renderer: SkinRenderer) {
@@ -124,20 +125,23 @@ export class RendererService extends Service {
   ): Promise<T> {
     await this.ensureSkinTemplates(skin)
     const directory = path.resolve(this.templateDir, skin)
-    const template = await fs.readFile(path.resolve(directory, templateName), 'utf-8')
+    const template = await this.ctx.std.fs.file(path.resolve(directory, templateName)).text()
     const output = path.resolve(directory, `${Math.random().toString(36).slice(2, 15)}.html`)
-    await fs.writeFile(output, renderTemplate(template, values))
+    await this.ctx.std.fs.file(output).write(renderTemplate(template, values))
 
     let page: Page | undefined
     try {
       page = await this.ctx.puppeteer.page()
-      await page.goto(`file://${output}`, {
+      await page.goto(pathToFileURL(output).href, {
         waitUntil: 'domcontentloaded'
       })
       await page.evaluate(() => document.fonts.ready)
       return await action(page)
     } finally {
-      await Promise.allSettled([page ? page.close() : Promise.resolve(), fs.unlink(output)])
+      await Promise.allSettled([
+        page ? page.close() : Promise.resolve(),
+        this.ctx.std.fs.remove(output, { force: true })
+      ])
     }
   }
 
@@ -163,7 +167,7 @@ export class RendererService extends Service {
       const base64 = Buffer.from(await response.arrayBuffer()).toString('base64')
       return `data:${contentType};base64,${base64}`
     } catch (error) {
-      this.ctx.logger.warn(`图片转换 Base64 失败: ${url}`, error)
+      loggerOf(this.ctx).warn(`图片转换 Base64 失败: ${url}`, error)
       return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
     }
   }

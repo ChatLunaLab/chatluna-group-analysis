@@ -1,6 +1,6 @@
 import { Context } from 'cordis'
 import h from '@satorijs/element'
-import type { Query } from '@cordisjs/plugin-database'
+import type { Query } from '@cordisjs/database'
 import { Config } from '../../config'
 import { MessageFilter, StoredMessage } from '../../types'
 import { filterHistoryMessages } from './shared'
