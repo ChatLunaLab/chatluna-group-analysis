@@ -6,7 +6,7 @@ import { loggerOf } from '@chatluna/utils'
 import { Config } from '../config'
 import { shouldListenToMessage } from '../utils/message'
 
-export const inject = ['koishi', 'permissions', 'database', 'chatluna_group_analysis']
+export const inject = ['koishi', 'permissions', 'database', 'chatluna:group_analysis']
 
 export function apply(ctx: Context, config: Config) {
   const appContext = ctx.fiber.parent
@@ -69,13 +69,13 @@ export function apply(ctx: Context, config: Config) {
 
       try {
         if (query && query.trim()) {
-          await ctx.chatluna_group_analysis.executeGroupQuery(session, { guildId, channelId }, query.trim())
+          await ctx.chatluna.group_analysis.executeGroupQuery(session, { guildId, channelId }, query.trim())
           return
         }
 
         const days = config.cronAnalysisDays || 1
         if (days > 7) return '出于性能考虑，最多只能分析 7 天的数据。'
-        await ctx.chatluna_group_analysis.executeGroupAnalysis(
+        await ctx.chatluna.group_analysis.executeGroupAnalysis(
           session.selfId,
           { guildId, channelId },
           days,

@@ -125,7 +125,7 @@ function resolvePanelLayout(count: number, style: ComicPanelLayout = 'grid'): st
 }
 
 export class ComicService extends Service {
-  static readonly inject = ['chatluna:core', 'chatluna_group_analysis_llm', 'std:fs']
+  static readonly inject = ['chatluna:core', 'chatluna:group_analysis_llm', 'std:fs']
 
   private lastTopicByScope = new Map<string, string>()
   private lastThemeByScope = new Map<string, string>()
@@ -135,7 +135,7 @@ export class ComicService extends Service {
     ctx: Context,
     public config: Config
   ) {
-    super(ctx, 'chatluna_group_analysis_comic')
+    super(ctx, 'chatluna:group_analysis_comic')
     this.baseDir = baseDirOf(ctx)
   }
 
@@ -215,7 +215,7 @@ export class ComicService extends Service {
 
     const avatarCache = new Map<string, ChatFileBlock>()
     const canSeeAvatars =
-      this.config.comicUseAvatars && (await this.ctx.chatluna_group_analysis_llm.supportsVision(model))
+      this.config.comicUseAvatars && (await this.ctx.chatluna.group_analysis_llm.supportsVision(model))
     if (canSeeAvatars) await this.prefetchAvatars(cast, avatarCache)
 
     const storyboard = await this.createStoryboard(
@@ -380,7 +380,7 @@ export class ComicService extends Service {
       prompt = blocks
     }
 
-    const storyboard = await this.ctx.chatluna_group_analysis_llm.callYaml(
+    const storyboard = await this.ctx.chatluna.group_analysis_llm.callYaml(
       storyboardSchema,
       prompt,
       '群漫画分镜',
@@ -747,8 +747,10 @@ export function imageElement(image: ChatFileBlock) {
   throw new Error('画图模型返回了无法直接发送的图片。')
 }
 
+export type {} from 'chatluna/namespace'
+
 declare module 'cordis' {
   interface Context {
-    chatluna_group_analysis_comic: ComicService
+    'chatluna:group_analysis_comic': ComicService
   }
 }

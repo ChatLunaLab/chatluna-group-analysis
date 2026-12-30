@@ -15,7 +15,7 @@ export const name = 'chatluna-group-analysis-comic'
 export function apply(ctx: Context, config: Config) {
   ctx.use(ComicService, config)
 
-  ctx.inject(['chatluna_group_analysis', 'chatluna_group_analysis_comic'], (ctx) => {
+  ctx.inject(['chatluna:group_analysis', 'chatluna:group_analysis_comic'], (ctx) => {
     const running = new Set<string>()
 
     const run = async (
@@ -36,7 +36,7 @@ export function apply(ctx: Context, config: Config) {
 
       let resolvedTheme
       try {
-        resolvedTheme = ctx.chatluna_group_analysis_comic.resolveTheme(theme, key)
+        resolvedTheme = ctx.chatluna.group_analysis_comic.resolveTheme(theme, key)
       } catch (error) {
         await send(error instanceof Error ? error.message : '未知漫画主题。')
         return
@@ -45,16 +45,16 @@ export function apply(ctx: Context, config: Config) {
       running.add(key)
       try {
         const context = topic ? { query: topic, topics: [topic] } : undefined
-        const result = await ctx.chatluna_group_analysis.analyzeGroup(selfId, target, days, force, send, context)
+        const result = await ctx.chatluna.group_analysis.analyzeGroup(selfId, target, days, force, send, context)
         if (!result) return
         const topicPart = topic ? `围绕「${topic}」` : ''
         await send(`正在以「${resolvedTheme.name}」主题${topicPart}为本群绘制漫画，请稍候...`)
-        const comic = await ctx.chatluna_group_analysis_comic.createComic(result, platform, {
+        const comic = await ctx.chatluna.group_analysis_comic.createComic(result, platform, {
           topic,
           theme: resolvedTheme.id,
           scopeKey: key
         })
-        await send(ctx.chatluna_group_analysis_comic.toMessage(comic))
+        await send(ctx.chatluna.group_analysis_comic.toMessage(comic))
       } catch (error) {
         loggerOf(ctx).error(`群 ${target.guildId || target.channelId} 生成漫画失败:`, error)
         const reason = error instanceof Error ? error.message : '未知错误。'
@@ -111,7 +111,7 @@ export function apply(ctx: Context, config: Config) {
                 .join('、')
               return `未找到漫画主题「${query}」，可用内置主题：${available}`
             }
-            const ref = await ctx.chatluna_group_analysis_comic.loadThemeReference(matched, { preview: true })
+            const ref = await ctx.chatluna.group_analysis_comic.loadThemeReference(matched, { preview: true })
             const header = `主题：${matched.name} (${matched.id})\n简介：${matched.description}`
             if (!ref) return header
             await session.send([h.text(`${header}\n风格参考图：`), imageElement(ref)])

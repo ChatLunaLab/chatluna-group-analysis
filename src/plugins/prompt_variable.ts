@@ -3,7 +3,7 @@ import { loggerOf } from '@chatluna/utils'
 import { Context } from 'cordis'
 import { Config } from '../config'
 
-export const inject = ['chatluna:prompt', 'chatluna_group_analysis_message']
+export const inject = ['chatluna:prompt', 'chatluna:group_analysis_message']
 
 export function apply(ctx: Context, config: Config) {
   ctx.chatluna.prompt.variable(
@@ -21,7 +21,7 @@ export function apply(ctx: Context, config: Config) {
       if (!Number.isFinite(limit) || limit <= 0) return ''
 
       try {
-        const messages = await ctx.chatluna_group_analysis_message.getHistoricalMessages({
+        const messages = await ctx.chatluna.group_analysis_message.getHistoricalMessages({
           guildId: env.guildId,
           channelId: env.channelId,
           platform: env.platform,

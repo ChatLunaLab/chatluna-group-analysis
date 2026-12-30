@@ -17,7 +17,7 @@ export function apply(ctx: Context, config: GroupAnalysisConfig) {
 
   plugin(ctx, config)
 
-  ctx.inject(['chatluna_group_analysis'], (ctx) => {
+  ctx.inject(['chatluna:group_analysis'], (ctx) => {
     ctx.effect(() => scheduleAutoAnalysis(ctx, config))
   })
 }
@@ -25,7 +25,7 @@ export function apply(ctx: Context, config: GroupAnalysisConfig) {
 function scheduleAutoAnalysis(ctx: Context, config: GroupAnalysisConfig) {
   if (!config.cronSchedule || !config.cronSchedule.trim()) return () => {}
 
-  return cron(ctx, config.cronSchedule, () => ctx.chatluna_group_analysis.executeAutoAnalysisForEnabledGroups(), {
+  return cron(ctx, config.cronSchedule, () => ctx.chatluna.group_analysis.executeAutoAnalysisForEnabledGroups(), {
     cooldown: config.autoAnalysisCooldown,
     name: 'chatluna-group-analysis'
   })

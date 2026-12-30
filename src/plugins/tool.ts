@@ -7,7 +7,7 @@ import { MessageFilter } from '../types'
 
 export const inject = {
   tools: { required: true },
-  chatluna_group_analysis_message: { required: true }
+  'chatluna:group_analysis_message': { required: true }
 }
 
 export function apply(ctx: Context, config: Config) {
@@ -53,7 +53,7 @@ export function apply(ctx: Context, config: Config) {
           throw new Error('startTime must be earlier than endTime.')
         }
 
-        const messages = await ctx.chatluna_group_analysis_message.getHistoricalMessages(filter)
+        const messages = await ctx.chatluna.group_analysis_message.getHistoricalMessages(filter)
         if (!messages.length) return 'No historical messages matched the provided filter.'
 
         return JSON.stringify(

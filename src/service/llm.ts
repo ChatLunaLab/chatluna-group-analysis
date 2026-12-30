@@ -76,7 +76,7 @@ export class LLMService extends Service {
     ctx: Context,
     public config: Config
   ) {
-    super(ctx, 'chatluna_group_analysis_llm')
+    super(ctx, 'chatluna:group_analysis_llm')
   }
 
   summarizeTopics(messagesText: string, context: AnalysisPromptContext = {}): Promise<SummaryTopic[]> {
@@ -300,8 +300,10 @@ function formatTimeRange(context: AnalysisPromptContext) {
   return description ? `${description} (${range})` : range
 }
 
+export type {} from 'chatluna/namespace'
+
 declare module 'cordis' {
   interface Context {
-    chatluna_group_analysis_llm: LLMService
+    'chatluna:group_analysis_llm': LLMService
   }
 }

@@ -19,7 +19,7 @@ export interface AnalysisTarget {
 }
 
 export class AnalysisService extends Service {
-  static readonly inject = ['chatluna_group_analysis_llm', 'chatluna_group_analysis_message']
+  static readonly inject = ['chatluna:group_analysis_llm', 'chatluna:group_analysis_message']
 
   private cache = new Map<string, { result: GroupAnalysisResult; analyzedAt: Date }>()
 
@@ -27,7 +27,7 @@ export class AnalysisService extends Service {
     ctx: Context,
     public config: Config
   ) {
-    super(ctx, 'chatluna_group_analysis')
+    super(ctx, 'chatluna:group_analysis')
   }
 
   async executeGroupAnalysis(
@@ -116,7 +116,7 @@ export class AnalysisService extends Service {
     try {
       const currentTime = new Date()
       const groupName = await this.resolveGroupName(session.selfId, target)
-      const intent = await this.ctx.chatluna_group_analysis_llm.parseGroupQuery({
+      const intent = await this.ctx.chatluna.group_analysis_llm.parseGroupQuery({
         query,
         currentTime: currentTime.toLocaleString('zh-CN', {
           hour12: false
@@ -157,7 +157,7 @@ export class AnalysisService extends Service {
       }
 
       if (action !== '只分析') {
-        const reply = await this.ctx.chatluna_group_analysis_llm.replyGroupQuery({
+        const reply = await this.ctx.chatluna.group_analysis_llm.replyGroupQuery({
           query,
           analysisResult: textReport,
           currentTime: currentTime.toLocaleString('zh-CN', {
@@ -220,7 +220,7 @@ export class AnalysisService extends Service {
     const { userStats, totalChars, totalEmojiCount, allMessagesText } = calculateBasicStats(messages)
     const messagesText = allMessagesText.join('\n')
     const users = Object.values(userStats)
-    const llm = this.ctx.chatluna_group_analysis_llm
+    const llm = this.ctx.chatluna.group_analysis_llm
     const results = await Promise.allSettled([
       llm.summarizeTopics(messagesText, context),
       this.config.userTitleAnalysis ? llm.analyzeUserTitles(users, context) : Promise.resolve([]),
@@ -282,7 +282,7 @@ export class AnalysisService extends Service {
   }
 
   private getGroupHistory(selfId: string, target: AnalysisTarget, startTime: Date, endTime: Date) {
-    return this.ctx.chatluna_group_analysis_message.getHistoricalMessages({
+    return this.ctx.chatluna.group_analysis_message.getHistoricalMessages({
       guildId: target.guildId,
       channelId: target.channelId,
       startTime,
@@ -329,7 +329,7 @@ export class AnalysisService extends Service {
   }
 
   private async createReportMessage(result: GroupAnalysisResult, format: 'image' | 'pdf' | 'text'): Promise<h> {
-    const renderer = this.ctx.get('chatluna_group_analysis_renderer')
+    const renderer = this.ctx.get('chatluna:group_analysis_renderer')
     if (format === 'text' || !renderer) return h.text(generateTextReport(result))
 
     try {
@@ -349,9 +349,11 @@ export interface AutoAnalysisEvent {
   result: GroupAnalysisResult
 }
 
+export type {} from 'chatluna/namespace'
+
 declare module 'cordis' {
   interface Context {
-    chatluna_group_analysis: AnalysisService
+    'chatluna:group_analysis': AnalysisService
   }
 
   interface Events {

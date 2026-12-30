@@ -22,7 +22,7 @@ import {
 import { getStartTimeByDays, isCacheExpired } from '../../utils/time'
 
 export class PersonaService extends Service {
-  static readonly inject = ['database', 'chatluna_group_analysis_message', 'chatluna_group_analysis_llm']
+  static readonly inject = ['database', 'chatluna:group_analysis_message', 'chatluna:group_analysis_llm']
 
   private cache = new Map<string, PersonaCache>()
   private cacheLoads = new Map<string, Promise<PersonaCache>>()
@@ -32,7 +32,7 @@ export class PersonaService extends Service {
     ctx: Context,
     public config: Config
   ) {
-    super(ctx, 'chatluna_group_analysis_persona')
+    super(ctx, 'chatluna:group_analysis_persona')
     ctx.database.extend(
       'chatluna_user_personas',
       {
@@ -49,7 +49,7 @@ export class PersonaService extends Service {
     )
 
     if (!config.personaAnalysisMessageInterval) return
-    ctx.chatluna_group_analysis_message.onUserMessage(async (session) => {
+    ctx.chatluna.group_analysis_message.onUserMessage(async (session) => {
       const allowed = shouldListenToMessage(session, config.listenerGroups, config.enableAllGroupsByDefault)
       if (allowed) await this.handleIncomingMessage(session)
     })
@@ -131,7 +131,7 @@ export class PersonaService extends Service {
   }
 
   private async createPersonaMessage(profile: UserPersonaProfile, username: string, avatar: string | undefined) {
-    const renderer = this.ctx.get('chatluna_group_analysis_renderer')
+    const renderer = this.ctx.get('chatluna:group_analysis_renderer')
     if (renderer) {
       try {
         return h.image(await renderer.renderUserPersona(profile, username, avatar), 'image/png')
@@ -241,7 +241,7 @@ export class PersonaService extends Service {
       return false
     }
 
-    const persona = await this.ctx.chatluna_group_analysis_llm.analyzeUserPersona(
+    const persona = await this.ctx.chatluna.group_analysis_llm.analyzeUserPersona(
       record.userId,
       record.username,
       record.roles,
@@ -283,7 +283,7 @@ export class PersonaService extends Service {
 
       const remaining = this.config.personaMaxMessages - results.length
       if (remaining <= 0) break
-      const history = await this.ctx.chatluna_group_analysis_message.getHistoricalMessages({
+      const history = await this.ctx.chatluna.group_analysis_message.getHistoricalMessages({
         platform: group.platform,
         guildId: group.guildId,
         channelId: group.channelId,
@@ -321,9 +321,11 @@ export class PersonaService extends Service {
   }
 }
 
+export type {} from 'chatluna/namespace'
+
 declare module 'cordis' {
   interface Context {
-    chatluna_group_analysis_persona: PersonaService
+    'chatluna:group_analysis_persona': PersonaService
   }
 }
 

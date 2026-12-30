@@ -14,9 +14,9 @@ export const name = 'chatluna-group-analysis-persona'
 export function apply(ctx: Context, config: Config) {
   ctx.use(PersonaService, config)
 
-  ctx.inject(['koishi', 'permissions', 'chatluna_group_analysis_persona'], (ctx) => command(ctx, config))
-  ctx.inject(['tools', 'chatluna_group_analysis_persona'], (ctx) => tool(ctx, config))
-  ctx.inject(['chatluna:prompt', 'chatluna_group_analysis_persona'], (ctx) => promptVariable(ctx, config))
+  ctx.inject(['koishi', 'permissions', 'chatluna:group_analysis_persona'], (ctx) => command(ctx, config))
+  ctx.inject(['tools', 'chatluna:group_analysis_persona'], (ctx) => tool(ctx, config))
+  ctx.inject(['chatluna:prompt', 'chatluna:group_analysis_persona'], (ctx) => promptVariable(ctx, config))
 }
 
 function command(ctx: Context, config: Config) {
@@ -48,7 +48,7 @@ function command(ctx: Context, config: Config) {
       if (config.personaUserFilter.includes(userId)) return '该用户已被设置为禁止分析用户画像。'
 
       try {
-        await ctx.chatluna_group_analysis_persona.executeUserPersonaAnalysis(session, userId, !!options.force)
+        await ctx.chatluna.group_analysis_persona.executeUserPersonaAnalysis(session, userId, !!options.force)
       } catch (error) {
         loggerOf(ctx).error(`执行用户画像分析时发生未捕获的错误 (用户: ${userId}):`, error)
         return '用户画像分析执行失败，请检查日志。'
@@ -82,7 +82,7 @@ function tool(ctx: Context, config: Config) {
       }
 
       try {
-        const result = await ctx.chatluna_group_analysis_persona.getUserPersona(
+        const result = await ctx.chatluna.group_analysis_persona.getUserPersona(
           location.platform,
           location.selfId,
           input.user_id
@@ -128,7 +128,7 @@ function promptVariable(ctx: Context, config: Config) {
       if (!userId || config.personaUserFilter.includes(userId)) return ''
 
       try {
-        const result = await ctx.chatluna_group_analysis_persona.getUserPersona(env.platform, env.selfId, userId)
+        const result = await ctx.chatluna.group_analysis_persona.getUserPersona(env.platform, env.selfId, userId)
         return result ? formatPersonaText(result.profile, result.username) : ''
       } catch (error) {
         loggerOf(ctx).error('Error retrieving user persona:', error)

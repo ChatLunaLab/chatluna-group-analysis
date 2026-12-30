@@ -20,7 +20,7 @@ export class MessageService extends Service {
     ctx: Context,
     public config: Config
   ) {
-    super(ctx, 'chatluna_group_analysis_message')
+    super(ctx, 'chatluna:group_analysis_message')
     this.setupDatabase()
 
     ctx.on('message', async (session) => {
@@ -244,9 +244,11 @@ export class MessageService extends Service {
   }
 }
 
+export type {} from 'chatluna/namespace'
+
 declare module 'cordis' {
   interface Context {
-    chatluna_group_analysis_message: MessageService
+    'chatluna:group_analysis_message': MessageService
   }
 }
 

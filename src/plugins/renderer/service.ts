@@ -22,7 +22,7 @@ export class RendererService extends Service {
     ctx: Context,
     public config: Config
   ) {
-    super(ctx, 'chatluna_group_analysis_renderer')
+    super(ctx, 'chatluna:group_analysis_renderer')
     this.templateDir = resolveDataPath(ctx, undefined, 'group_analysis')
   }
 
@@ -177,9 +177,11 @@ function renderTemplate(template: string, data: Record<string, string>) {
   return template.replace(/\$\{(.*?)\}/g, (_, key) => data[key] || '')
 }
 
+export type {} from 'chatluna/namespace'
+
 declare module 'cordis' {
   interface Context {
     puppeteer: Puppeteer
-    chatluna_group_analysis_renderer: RendererService
+    'chatluna:group_analysis_renderer': RendererService
   }
 }
